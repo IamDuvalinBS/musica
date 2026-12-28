@@ -5,13 +5,16 @@ const RADIOS = [['Capital London', 'https://media-ssl.musicradio.com/CapitalMP3'
 let D = { favs: [], listas: [], hist: [] };
 try { Object.assign(D, JSON.parse(localStorage.getItem('musica')) || {}); } catch {}
 const guarda = () => { try { localStorage.setItem('musica', JSON.stringify(D)); } catch {} };
-let vistas = [], cola = [], pos = 0, azar = false, resultados = [], yt = null, listo = false, pendiente = null, abierta = null;
+let repite = false, pidiendo = false, vistas = [], cola = [], pos = 0, azar = false, resultados = [], yt = null, listo = false, pendiente = null, abierta = null;
 
 // ───── Reproductor ─────
 window.onYouTubeIframeAPIReady = () => {
-  yt = new YT.Player('yt', { playerVars: { playsinline: 1 }, events: {
+  yt = new YT.Player('yt', { playerVars: { playsinline: 1, controls: 0 }, events: {
     onReady: () => { listo = true; if (pendiente) yt.loadVideoById(pendiente); },
-    onStateChange: e => { if (e.data === 0) salta(1); },
+    onStateChange: e => {
+      if (e.data === 0) { if (repite) yt.playVideo(); else salta(1); }
+      if (e.data === 1 || e.data === 2) estado(e.data === 1);
+    },
     onError: () => salta(1)
   } });
 };
@@ -23,10 +26,52 @@ function toca(lista, i) {
   $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
   if (listo) yt.loadVideoById(c.id); else pendiente = c.id;
   D.hist = [c, ...D.hist].slice(0, 200); guarda();
+  corazon(); estado(true);
+  if (pos >= cola.length - 1) rellena();
 }
+
+// Reproducción automática: al llegar a la última, agrega más del mismo artista
+async function rellena() {
+  const lista = cola, c = lista[pos];
+  if (pidiendo === lista) return;
+  pidiendo = lista;
+  try {
+    const r = await fetch('/api/buscar?q=' + encodeURIComponent(c.a || c.t));
+    if (!r.ok) return;
+    const usadas = new Set([...lista, ...D.hist.slice(0, 30)].map(x => x.id));
+    const nuevas = (await r.json()).filter(x => !usadas.has(x.id)).sort(() => Math.random() - .5);
+    if (cola === lista) cola.push(...nuevas);
+  } catch {} finally { if (pidiendo === lista) pidiendo = false; }
+}
+
+const PLAY = 'M8 5v14l11-7z', PAUSA = 'M6 5h4v14H6zm8 0h4v14h-4z';
+function estado(sonando) {
+  $('#play path')?.setAttribute('d', sonando ? PAUSA : PLAY);
+  const c = cola[pos];
+  if (c) window.App?.estado(c.t, c.a, sonando); // notificación de la app Android
+}
+const corazon = () => { $('#gusta').textContent = D.favs.some(f => f.id === cola[pos]?.id) ? '♥' : '♡'; };
+const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+setInterval(() => {
+  if (!listo || !cola.length) return;
+  const t = yt.getCurrentTime?.() || 0, d = yt.getDuration?.() || 0;
+  $('#barra').max = d || 100; $('#barra').value = t;
+  $('#t1').textContent = reloj(t); $('#t2').textContent = reloj(d);
+}, 500);
+document.addEventListener('input', e => { if (e.target.id === 'barra' && listo) yt.seekTo(+e.target.value, true); });
+
+// Botones de la notificación y de los audífonos
+window.mando = x => {
+  if (x === 'sig') return salta(1);
+  if (x === 'ant') return salta(-1);
+  const r = $('#radio');
+  if (!cola.length) { x === 'play' ? r.play() : r.pause(); return window.App?.estado('Radio en vivo', 'Mambo Music', x === 'play'); }
+  if (listo) x === 'play' ? yt.playVideo() : yt.pauseVideo();
+};
 let saltos = 0, ultimo = 0;
-function salta(d) {
+async function salta(d) {
   if (!cola.length) return;
+  if (d === 1 && !azar && pos >= cola.length - 1) await rellena();
   const ahora = Date.now(); saltos = ahora - ultimo < 3000 ? saltos + 1 : 0; ultimo = ahora;
   if (saltos > 5) return; // evita un bucle si todo falla
   const i = azar ? Math.floor(Math.random() * cola.length) : (pos + d + cola.length) % cola.length;
@@ -80,7 +125,14 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const a = b.dataset.a, i = +b.dataset.i, c = vistas[i];
-  if (a === 'toca') return toca(vistas, i);
+  if (a === 'toca') return ['', '#buscar'].includes(location.hash) ? toca([c], 0) : toca(vistas, i);
+  if (a === 'rep') { repite = !repite; return b.classList.toggle('on', repite); }
+  if (a === 'gusta') {
+    const x = cola[pos], k = D.favs.findIndex(f => f.id === x?.id);
+    if (!x) return;
+    k < 0 ? D.favs.push(x) : D.favs.splice(k, 1);
+    guarda(); corazon(); return pinta();
+  }
   if (a === 'sig') return salta(1);
   if (a === 'ant') return salta(-1);
   if (a === 'azar') { azar = !azar; return b.classList.toggle('on', azar); }
@@ -90,9 +142,10 @@ document.addEventListener('click', async e => {
     if (listo) yt.stopVideo();
     pendiente = null; cola = []; $('#dock').hidden = true;
     $('#radio').src = RADIOS[i][1];
+    window.App?.estado('Radio en vivo', RADIOS[i][0], true);
     return $('#radio').play().catch(() => alert('Esa radio no respondió.'));
   }
-  if (a === 'para') return $('#radio').pause();
+  if (a === 'para') { window.App?.estado('Radio en vivo', 'Detenida', false); return $('#radio').pause(); }
   if (a === 'letra') {
     const s = cola[pos], el = $('#letra');
     if (!el.hidden || !s) return void (el.hidden = true);
