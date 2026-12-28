@@ -101,6 +101,7 @@ async function rellena() {
 
 const PLAY = 'M8 5v14l11-7z', PAUSA = 'M6 5h4v14H6zm8 0h4v14h-4z';
 function estado(sonando) {
+  if (sonando) audioLocal.pause();
   $('#play path')?.setAttribute('d', sonando ? PAUSA : PLAY);
   const c = cola[pos];
   if (c) window.App?.estado(c.t, c.a, sonando); // notificación de la app Android
@@ -210,6 +211,7 @@ function pinta() {
   let h = '';
   if (p === 'inicio') h = inicio();
   else if (p === 'ajustes') h = ajustes();
+  else if (p === 'descargas') h = descargas();
   else if (p === 'estadisticas') h = estadisticas();
   else if (p === 'reciente') h = `<h1>Contenido reciente</h1>${filas(sinRepetir(D.hist).slice(0, 50)) || '<p>Aún no has escuchado nada.</p>'}`;
   else if (p === 'favoritos') h = `<h1>Favoritos</h1>${filas(D.favs) || vacio('Toca ♡ en una canción para guardarla aquí.')}`;
