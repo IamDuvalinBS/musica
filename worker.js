@@ -67,9 +67,46 @@ function canales(o, salida = []) {
   return salida;
 }
 
+// Consigue el enlace del audio de un video: primero como ANDROID y, si no, como WEB
+async function audioDe(id) {
+  const clientes = [
+    { clientName: 'ANDROID', clientVersion: '19.44.38', androidSdkVersion: 34, hl: 'es', gl: 'MX' },
+    { clientName: 'WEB', clientVersion: '2.20261201.00.00', hl: 'es', gl: 'MX' }
+  ];
+  for (const client of clientes) {
+    const r = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ context: { client }, videoId: id, contentCheckOk: true, racyCheckOk: true })
+    });
+    if (!r.ok) continue;
+    const j = await r.json();
+    const fmt = (j.streamingData?.adaptiveFormats || [])
+      .filter(f => f.url && f.mimeType.startsWith('audio/mp4'))
+      .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+    if (fmt) return fmt.url;
+  }
+  throw new Error('sin audio');
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/offline') {
+      const id = url.searchParams.get('v') || '';
+      if (!/^[\w-]{11}$/.test(id)) return json({ e: 'id inválido' }, 400);
+      try {
+        const rango = req.headers.get('range');
+        const resp = await fetch(await audioDe(id), {
+          headers: { range: rango || 'bytes=0-', 'user-agent': 'com.google.android.youtube/19.44.38 (Linux; U; Android 14) gzip' }
+        });
+        if (!resp.ok) return json({ e: 'cdn ' + resp.status }, 502);
+        const h = new Headers({ 'content-type': 'audio/mp4', 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=600' });
+        for (const k of rango ? ['content-length', 'content-range'] : ['content-length'])
+          if (resp.headers.has(k)) h.set(k, resp.headers.get(k));
+        return new Response(resp.body, { status: rango ? resp.status : 200, headers: h });
+      } catch (e) { return json({ e: e.message }, 502); }
+    }
     if (url.pathname === '/api/mix') {
       const id = url.searchParams.get('v') || '';
       if (!/^[\w-]{11}$/.test(id)) return json([], 400);
