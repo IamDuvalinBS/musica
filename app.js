@@ -6,7 +6,7 @@ try { Object.assign(D, JSON.parse(localStorage.getItem('musica')) || {}); } catc
 const local = () => { try { localStorage.setItem('musica', JSON.stringify(D)); } catch {} };
 const guarda = () => { D.ts = Date.now(); local(); clearTimeout(espera); espera = setTimeout(sube, 3000); };
 let espera, usuario = null, doc = null;
-let repite = false, pidiendo = false, vistas = [], cola = [], pos = 0, azar = false, resultados = [], yt = null, listo = false, pendiente = null, abierta = null;
+let contada = false, repite = false, pidiendo = false, vistas = [], cola = [], pos = 0, azar = false, resultados = [], yt = null, listo = false, pendiente = null, abierta = null;
 
 // ───── Misma canción resubida (letra, fondo, video oficial...) ─────
 const palabras = c => new Set(c.t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -32,7 +32,7 @@ window.onYouTubeIframeAPIReady = () => {
   } });
 };
 function toca(lista, i) {
-  cola = [...lista]; pos = i;
+  cola = [...lista]; pos = i; contada = false;
   const c = cola[pos];
   $('#dock').hidden = false; $('#video').hidden = false; $('#letra').hidden = true;
   $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
@@ -68,6 +68,7 @@ setInterval(() => {
   if (!listo || !cola.length) return;
   const t = yt.getCurrentTime?.() || 0, d = yt.getDuration?.() || 0;
   $('#barra').max = d || 100; $('#barra').value = t;
+  if (!contada && t > 30) { contada = true; cuentaEscucha(cola[pos]); }
   $('#t1').textContent = reloj(t); $('#t2').textContent = reloj(d);
 }, 500);
 document.addEventListener('input', e => { if (e.target.id === 'barra' && listo) yt.seekTo(+e.target.value, true); });
@@ -92,7 +93,7 @@ async function salta(d) {
 if (window.firebase) {
   firebase.initializeApp({ apiKey: 'AIzaSyAcS58AJUF-S3R2duqd8PycGFHWwjZYLng', authDomain: 'maxi-bot-b7dfc.firebaseapp.com', projectId: 'maxi-bot-b7dfc', appId: '1:245481846097:web:32c840fe292fc3dbb34f70' });
   firebase.auth().onAuthStateChanged(async u => {
-    usuario = u; doc = null;
+    usuario = u; doc = null; perfil(u);
     $('#cuenta').textContent = u ? 'Salir' : 'Entrar con Google';
     if (!u) return;
     try {
@@ -110,7 +111,7 @@ function junta(a, b) {
   if (!a) return b;
   const porId = (x, y) => [...x, ...y.filter(c => !x.some(d => d.id === c.id))];
   const listas = a.listas.map(l => ({ ...l, c: porId(l.c, b.listas.find(m => m.n === l.n)?.c || []) }));
-  return { gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
+  return { semanas: { ...b.semanas, ...a.semanas }, gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
 }
 function sube() {
   if (doc) return doc.set({ json: JSON.stringify(D) , ts: D.ts || Date.now() }).catch(e => console.error(e));
@@ -132,7 +133,7 @@ function filas(canciones, quitar) {
   vistas = canciones;
   if (!canciones.length) return '';
   return `<div class="rejilla">` + canciones.map((c, i) => `<div class="fila"><button class="por" data-a="toca" data-i="${i}" aria-label="Reproducir"><img src="${portada(c)}" alt=""></button>
-    <button class="t" data-a="toca" data-i="${i}">${esc(c.t)}<small>${esc(c.a)}</small></button>
+    <button class="t" data-a="toca" data-i="${i}"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button>
     <button data-a="fav" data-i="${i}" aria-label="Favorito">${D.favs.some(f => f.id === c.id) ? '♥' : '♡'}</button>
     <button data-a="${quitar ? 'quita' : 'agrega'}" data-i="${i}" aria-label="${quitar ? 'Quitar de la lista' : 'Agregar a una lista'}">${quitar ? '✕' : '＋'}</button></div>`).join('') + '</div>';
 }
@@ -145,6 +146,8 @@ function pinta() {
   const vacio = t => `<p>${t}</p>`;
   let h = '';
   if (p === 'inicio') h = inicio();
+  else if (p === 'estadisticas') h = estadisticas();
+  else if (p === 'reciente') h = `<h1>Contenido reciente</h1>${filas(sinRepetir(D.hist).slice(0, 50)) || '<p>Aún no has escuchado nada.</p>'}`;
   else if (p === 'favoritos') h = `<h1>Favoritos</h1>${filas(D.favs) || vacio('Toca ♡ en una canción para guardarla aquí.')}`;
   else if (p === 'listas') {
     const l = D.listas[abierta];
@@ -184,6 +187,8 @@ document.addEventListener('click', async e => {
     k < 0 ? D.favs.push(x) : D.favs.splice(k, 1);
     guarda(); corazon(); return pinta();
   }
+  if (a === 'menu' || a === 'cierra') return $('#menu').classList.toggle('abierto', a === 'menu');
+  if (['cuenta', 'gustos', 'tema'].includes(a)) $('#menu').classList.remove('abierto');
   if (a === 'cuenta') return cuenta();
   if (a === 'estante') return toca(EST[b.dataset.k], i);
   if (a === 'gustos') return preguntas();

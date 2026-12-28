@@ -58,3 +58,26 @@ nav a{flex:1;text-align:center;color:var(--mu);text-decoration:none;font-size:12
 @keyframes entra{from{opacity:0;translate:40px 0}}@keyframes cae{from{opacity:0;scale:.4}}@keyframes lado{from{opacity:0;translate:-60px 0}}@keyframes salto{to{transform:scaleY(1)}}
 .ligero .rueda button{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){#alta *{animation-play-state:paused!important}.paso,.generos button,.idiomas button{animation:none}}
+/* Cuadritos decorativos */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;background:linear-gradient(var(--tx) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,var(--tx) 1px,transparent 1px) 0 0/28px 28px}
+#alta,.panel{background-image:linear-gradient(color-mix(in srgb,var(--tx) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--tx) 6%,transparent) 1px,transparent 1px);background-size:28px 28px}
+#alta{background-color:var(--bg)}
+/* Menú lateral */
+header .avatar,.yo .avatar{width:40px;height:40px;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font-weight:800;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+#menu{position:fixed;inset:0;z-index:8;visibility:hidden;transition:visibility .25s}#menu.abierto{visibility:visible}
+.velo{position:absolute;inset:0;width:100%;background:#000a!important}
+.panel{position:absolute;top:0;bottom:0;left:0;width:86%;max-width:340px;background-color:var(--s);padding:20px 16px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;translate:-100% 0;transition:translate .25s}
+#menu.abierto .panel{translate:0 0}
+.panel>a,.panel>button{color:var(--tx);text-decoration:none;text-align:left;padding:15px 4px;font-weight:700;font-size:16px}
+.yo{display:flex;align-items:center;gap:12px;font-size:20px;padding-bottom:14px;border-bottom:1px solid var(--s2);margin-bottom:8px}
+/* Estadísticas */
+.estrella{background:linear-gradient(120deg,var(--ac),var(--ac2));color:#fff;border-radius:20px;padding:20px}.estrella small{color:#fff}.estrella strong{display:block;font-size:30px;line-height:1.15;margin:4px 0}
+.top{padding:0;margin-top:12px;list-style:none;counter-reset:n}.top li{display:flex;align-items:center;gap:12px;padding:6px 0;counter-increment:n}.top li::before{content:counter(n);width:18px;font-weight:800;font-size:18px;color:var(--ac)}.top img{width:52px;height:52px;object-fit:cover;border-radius:8px}.top div{min-width:0;flex:1}
+details{background:var(--s);border-radius:14px;padding:14px;margin-bottom:10px}summary{font-weight:700;cursor:pointer}details[open] summary{margin-bottom:12px}
+/* Títulos largos que se deslizan */
+.atajos span{display:block;min-width:0;flex:1;white-space:nowrap;overflow:hidden}
+.top b,.fila .t b,.disco-card b,.disco-card small,#ahora b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.corre{display:inline-block;white-space:nowrap;animation:desliza 8s linear infinite alternate}
+@keyframes desliza{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(var(--x))}}
+@media (prefers-reduced-motion:reduce){.corre{animation:none}}

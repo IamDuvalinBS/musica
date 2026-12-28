@@ -5,7 +5,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<header><i class="disco"></i><b>Mambo Music</b><button data-a="cuenta" id="cuenta">Entrar con Google</button><button data-a="tema">Tema</button></header>
+<header><button data-a="menu" class="avatar" aria-label="Abrir menú">M</button><b>Mambo Music</b></header>
+<div id="menu"><button data-a="cierra" class="velo" aria-label="Cerrar menú"></button><div class="panel">
+  <div class="yo"><span class="avatar">M</span><strong id="nombre">Invitado</strong></div>
+  <a href="#estadisticas">📈 Estadísticas de reproducción</a>
+  <a href="#reciente">🕘 Contenido reciente</a>
+  <button data-a="gustos">✨ Cambiar mis gustos</button>
+  <button data-a="tema">🌓 Tema claro u oscuro</button>
+  <button data-a="cuenta" id="cuenta">Entrar con Google</button>
+</div></div>
 <nav aria-label="Navegación"><a href="#inicio"><i>⌂</i>Inicio</a><a href="#buscar"><i>⌕</i>Buscar</a><a href="#favoritos"><i>♫</i>Tu biblioteca</a></nav>
 <main id="view"></main>
 <aside id="dock" hidden>
@@ -22,6 +30,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="inicio.js"></script>
+<script src="menu.js"></script>
 <script src="app.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body></html>
