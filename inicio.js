@@ -2,16 +2,18 @@
 const EST = {}, memo = new Map();
 const GENEROS = ['Corridos tumbados', 'Regional mexicano', 'Reggaetón', 'Pop', 'Bachata', 'Banda', 'Rap', 'Rock', 'Cumbia', 'Electrónica', 'Baladas', 'Salsa', 'Trap', 'Trap latino', 'Drill', 'R&B', 'Indie', 'Metal', 'K-pop', 'Dembow', 'Merengue', 'Norteño', 'Sierreño', 'Mariachi', 'Phonk', 'House', 'Jazz', 'Lo-fi'];
 const trae = url => memo.get(url) || memo.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject()).catch(() => (memo.delete(url), []))).get(url);
-const busca = q => trae('/api/buscar?v=2&q=' + encodeURIComponent(q));
-// Convierte las canciones de Deezer en videos para reproducir, de 4 en 4
-async function reales(url) {
+const busca = q => trae('/api/buscar?v=3&q=' + encodeURIComponent(q));
+// Convierte las canciones de Deezer en videos, 6 a la vez; avisa conforme llegan
+async function reales(url, avisa) {
   const lista = await trae(url), salida = [];
-  for (let i = 0; i < lista.length; i += 4) {
-    salida.push(...await Promise.all(lista.slice(i, i + 4).map(async x => {
+  let n = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (n < lista.length) {
+      const k = n++, x = lista[k];
       const [v] = await busca(`${x.a} ${x.t}`);
-      return v && { id: v.id, t: x.t, a: x.a };
-    })));
-  }
+      if (v) { salida[k] = { id: v.id, t: x.t, a: x.a }; avisa?.(salida.filter(Boolean)); }
+    }
+  }));
   return salida.filter(Boolean);
 }
 const portada = c => `https://i.ytimg.com/vi/${esc(c.id)}/${{ baja: 'default', alta: 'hqdefault' }[A.nivel] || 'mqdefault'}.jpg`;
@@ -28,7 +30,7 @@ function inicio() {
   const mios = async () => (await Promise.all(g.artistas.slice(0, 8).map(async a => (await busca(a)).slice(0, 3)))).flat();
   if (g.artistas.length && !A.ahorro) Promise.all(g.artistas.slice(0, 6).map(a => trae('/api/albumes?q=' + encodeURIComponent(a)).then(l => l.filter(x => plano(x.a) === plano(a)).slice(0, 2)))).then(l => {
     const el = $('#albumes');
-    if (el) el.innerHTML = l.flat().map(x => `<a class="disco-card" href="#album-${x.id}" data-t="${esc(x.t)}" data-f="${esc(x.f)}"><img src="${esc(x.f)}" alt="" loading="lazy"><b>${esc(x.t)}</b><small>${esc(x.a)}</small></a>`).join('');
+    if (el) el.innerHTML = l.flat().map(tarjetaAlbum).join('');
   });
   const filasInicio = [
     g.artistas.length && ['De tus artistas', mios],
@@ -58,12 +60,17 @@ const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 
 let disco = {};
 document.addEventListener('click', e => { const a = e.target.closest('a[data-f]'); if (a) disco = { ...a.dataset }; });
+const tarjetaAlbum = x => `<a class="disco-card" href="#album-${x.id}" data-t="${esc(x.t)}" data-f="${esc(x.f)}"><img src="${esc(x.f)}" alt="" loading="lazy"><b>${esc(x.t)}</b><small>Álbum · ${esc(x.a)}</small></a>`;
 function album(id) {
-  reales('/api/album?id=' + id).then(l => {
-    if (location.hash !== '#album-' + id) return;
-    $('#res').innerHTML = filas(l) || '<p>No pude cargar este álbum.</p>';
+  const aqui = () => location.hash === '#album-' + id;
+  const pon = l => { if (aqui()) { EST.alb = l; $('#res').innerHTML = filas(l); } };
+  EST.alb = [];
+  reales('/api/album?id=' + id, pon).then(l => {
+    pon(l);
+    if (aqui() && !l.length) $('#res').innerHTML = '<p>No pude cargar este álbum.</p>';
   });
-  return `<div style="text-align:center">${disco.f ? `<img src="${esc(disco.f)}" alt="" style="width:200px;border-radius:18px">` : ''}<h1>${esc(disco.t || 'Álbum')}</h1></div><div id="res"><p>Cargando…</p></div>`;
+  return `<div style="text-align:center">${disco.f ? `<img src="${esc(disco.f)}" alt="" style="width:200px;border-radius:18px">` : ''}<h1>${esc(disco.t || 'Álbum')}</h1><small>Álbum</small>
+    <p><button class="pri" data-a="disco">▶ Reproducir</button> <button data-a="mezcla">🔀 Mezclar</button> <button data-a="todo">⤓ Descargar álbum</button></p></div><div id="res"><p>Cargando…</p></div>`;
 }
 
 function preguntas() {

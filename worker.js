@@ -67,6 +67,26 @@ function canales(o, salida = []) {
   return salida;
 }
 
+// Nombres casi iguales a lo escrito ("daddy has" -> "daddy hats")
+const limpio = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+function distancia(a, b) {
+  let fila = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const nueva = [i];
+    for (let j = 1; j <= b.length; j++) nueva[j] = Math.min(nueva[j - 1] + 1, fila[j] + 1, fila[j - 1] + (a[i - 1] !== b[j - 1]));
+    fila = nueva;
+  }
+  return fila[b.length];
+}
+// La corrección que propone el propio YouTube, si la hay
+function corregidas(o, salida = []) {
+  if (!o || typeof o !== 'object') return salida;
+  const c = o.didYouMeanRenderer?.correctedQuery || o.showingResultsForRenderer?.correctedQuery;
+  if (c) salida.push(texto(c));
+  else for (const hijo of Object.values(o)) corregidas(hijo, salida);
+  return salida;
+}
+
 // Consigue el enlace del audio de un video: primero como ANDROID y, si no, como WEB
 async function audioDe(id, baja) {
   const clientes = [
@@ -116,6 +136,25 @@ export default {
       if (!/^[\w-]{11}$/.test(id)) return json([], 400);
       return json(await mezcla(id).catch(() => []));
     }
+    if (url.pathname === '/api/sugiere') {
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 60);
+      const l = q ? await fetch('https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=es&gl=MX&oe=utf-8&q=' + encodeURIComponent(q))
+        .then(r => r.json()).then(d => d[1]).catch(() => []) : [];
+      return json(l, 200, l.length ? 86400 : 0);
+    }
+    if (url.pathname === '/api/corrige') {
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 60), base = limpio(q);
+      if (base.length < 5) return json([]);
+      const [yt, chan, dz] = await Promise.all([
+        porApi(q).catch(() => null),
+        porApi(q, 'EgIQAg==').catch(() => null),
+        deezer('search/artist?limit=10&q=' + encodeURIComponent(q))
+      ]);
+      const cerca = [...canales(chan).map(c => c.n), ...dz.map(a => a.name)]
+        .filter(n => { const d = distancia(base, limpio(n)); return d > 0 && d <= 2; });
+      const l = [...new Set([...corregidas(yt), ...cerca].map(x => x.toLowerCase()))].filter(x => x !== q.toLowerCase()).slice(0, 3);
+      return json(l, 200, l.length ? 86400 : 0);
+    }
     if (url.pathname === '/api/artistas') {
       const n = (url.searchParams.get('q') || '').trim().slice(0, 60);
       if (!n) return json([], 400);
@@ -126,12 +165,13 @@ export default {
       return json(l, 200, l.length ? 86400 : 0);
     }
     if (url.pathname === '/api/albumes') {
-      const d = await deezer('search/album?limit=6&q=' + encodeURIComponent((url.searchParams.get('q') || '').slice(0, 60)));
+      const d = await deezer('search/album?limit=12&q=' + encodeURIComponent((url.searchParams.get('q') || '').slice(0, 60)));
       return json(d.map(x => ({ id: x.id, t: x.title, a: x.artist.name, f: x.cover_medium })), 200, d.length ? 86400 : 0);
     }
     if (url.pathname === '/api/album') {
       const id = +url.searchParams.get('id') || 0;
-      return json((await deezer(`album/${id}/tracks?limit=20`)).map(cancion));
+      const l = (await deezer(`album/${id}/tracks?limit=50`)).map(cancion);
+      return json(l, 200, l.length ? 86400 : 0);
     }
     if (url.pathname === '/api/populares') {
       const l = (await deezer('chart/0/tracks?limit=10')).map(cancion);
@@ -149,10 +189,15 @@ export default {
     if (url.pathname !== '/api/buscar') return env.ASSETS.fetch(req);
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase();
     if (!q) return json({ e: 'Escribe algo para buscar.' }, 400);
-    const llave = new Request(`${url.origin}/api/buscar?v=2&q=${encodeURIComponent(q)}`);
+    const llave = new Request(`${url.origin}/api/buscar?v=3&q=${encodeURIComponent(q)}`);
     const guardado = await caches.default.match(llave);
     if (guardado) return guardado;
     try {
+      const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+      const famosa = deezer('search?limit=25&q=' + encodeURIComponent(q)).then(async l => {
+        const x = l.filter(x => plano(x.title_short || x.title) === plano(q)).sort((a, b) => b.rank - a.rank)[0];
+        return x ? videos(await porApi(`${x.artist.name} ${x.title_short || x.title}`)).slice(0, 3) : [];
+      }).catch(() => []);
       let lista = [];
       const fallos = [];
       for (const plan of [porApi, porPagina]) { // si el primero falla, prueba el segundo
@@ -163,6 +208,7 @@ export default {
         } catch (e) { fallos.push(e.message); }
       }
       if (!lista.length && !fallos.includes('sin resultados')) throw new Error(fallos.join(' / '));
+      lista = [...new Map([...await famosa, ...lista].map(v => [v.id, v])).values()].slice(0, 15);
       const res = json(lista, 200, lista.length ? 21600 : 0);
       if (lista.length) ctx.waitUntil(caches.default.put(llave, res.clone()));
       return res;

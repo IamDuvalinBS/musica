@@ -20,8 +20,23 @@ function pideAudio(id) {
   });
 }
 
-async function descargar(c) {
+let ocupado = false;
+async function descargaTodo(lista, b) {
+  if (ocupado || !lista?.length) return;
+  const faltan = lista.filter(c => !bajadas.some(x => x.id === c.id));
+  let bien = 0;
+  b.disabled = true;
+  for (const [n, c] of faltan.entries()) {
+    b.textContent = `Descargando ${n + 1} de ${faltan.length}…`;
+    if (await descargar(c, true)) bien++;
+  }
+  b.disabled = false; b.textContent = '⤓ Descargar álbum';
+  alert(faltan.length ? `Descargué ${bien} de ${faltan.length} canciones.` : 'Ya tienes estas canciones.');
+}
+async function descargar(c, callado) {
+  if (ocupado) return alert('Espera a que termine la descarga.');
   if (bajadas.some(x => x.id === c.id)) return alert('Ya está en tus descargas.');
+  ocupado = true;
   boton.disabled = true; boton.textContent = 'Descargando…';
   try {
     const r = await pideAudio(c.id);
@@ -32,10 +47,11 @@ async function descargar(c) {
     window.App?.limpia?.(c.id);
     bajadas.unshift({ id: c.id, t: c.t, a: c.a }); anota();
     navigator.storage?.persist?.();
-    alert('Lista. Está en el menú, en Descargas.');
+    if (!callado) alert('Lista. Está en el menú, en Descargas.');
     if (location.hash === '#descargas') pinta();
-  } catch (e) { alert('No se pudo descargar: ' + e.message); }
-  finally { boton.disabled = false; boton.textContent = 'Descargar'; }
+    return true;
+  } catch (e) { if (!callado) alert('No se pudo descargar: ' + e.message); }
+  finally { ocupado = false; boton.disabled = false; boton.textContent = 'Descargar'; }
 }
 
 let enLocal = false;
