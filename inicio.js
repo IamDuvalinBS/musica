@@ -40,7 +40,7 @@ function preguntas() {
   const sugeridos = () => chips(sinRepetir([...g.artistas, ...halladas, 'Junior H', 'Peso Pluma', 'Fuerza Regida', 'Bad Bunny', 'Karol G', 'Taylor Swift'].map(a => ({ id: a }))).map(x => x.id), g.artistas, 'art');
   const pinto = () => {
     el.innerHTML = `<div>${[
-      `<h1>¿A quién escuchas más?</h1><p>Elige hasta 2 artistas.</p><input id="qa" type="search" placeholder="Buscar artista o canción" aria-label="Buscar artista"><div id="sug">${sugeridos()}</div>`,
+      `<h1>¿A quién escuchas más?</h1><p>Elige todos los que quieras.</p><input id="qa" type="search" placeholder="Buscar artista o canción" aria-label="Buscar artista"><div id="sug">${sugeridos()}</div>`,
       `<h1>¿Qué géneros te gustan?</h1><p>Elige hasta 4.</p>${chips(GENEROS, g.generos, 'gen')}`,
       `<h1>¿En qué idioma prefieres tu música?</h1>${chips(['Español', 'Inglés'], [g.idioma], 'idi')}`
     ][paso]}<footer><button data-g="salta">Omitir</button><button class="pri" data-g="sig">${paso < 2 ? 'Siguiente' : 'Empezar a escuchar'}</button></footer></div>`;
@@ -61,7 +61,7 @@ function preguntas() {
     const { g: t, v } = b.dataset;
     if (t === 'art' || t === 'gen') {
       const l = t === 'art' ? g.artistas : g.generos, k = l.indexOf(v);
-      if (k >= 0) l.splice(k, 1); else if (l.length < (t === 'art' ? 2 : 4)) l.push(v);
+      if (k >= 0) l.splice(k, 1); else if (t === 'art' || l.length < 4) l.push(v);
       b.classList.toggle('on', l.includes(v));
       return;
     }
