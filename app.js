@@ -71,7 +71,9 @@ function cruzar() {
 }
 function toca(lista, i, mezclando) {
   if (!mezclando) finCruce();
-  cola = [...lista]; pos = i; contada = false;
+  const elegida = lista[i];
+  cola = lista.filter((x, k) => k === i || (!igual(x, elegida) && lista.findIndex(y => igual(x, y)) === k));
+  pos = cola.indexOf(elegida); contada = false;
   const c = cola[pos];
   $('#dock').hidden = false; $('#video').hidden = false; $('#letra').hidden = true;
   $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
@@ -79,7 +81,7 @@ function toca(lista, i, mezclando) {
   preparaRelevo();
   D.hist = [c, ...D.hist].slice(0, 200); guarda();
   corazon(); estado(true);
-  if (A.auto && pos >= cola.length - 1) rellena();
+  if (A.auto && pos >= cola.length - 3) rellena();
 }
 
 // Reproducción automática: al llegar a la última, agrega más del mismo artista
@@ -89,9 +91,10 @@ async function rellena() {
   pidiendo = lista;
   try {
     const pide = async u => { const r = await fetch(u); return r.ok ? r.json() : []; };
-    const ya = [...lista, ...D.hist.slice(0, 30)];
+    const ya = [...lista, ...D.hist];
     let nuevas = unicas(await pide('/api/mix?f=2&v=' + c.id), ya);
     if (!nuevas.length) nuevas = unicas(await pide('/api/buscar?v=2&q=' + encodeURIComponent(c.a || c.t)), ya);
+    if (!nuevas.length) nuevas = unicas(await reales('/api/similares?a=' + encodeURIComponent(c.a)), ya);
     if (cola === lista) cola.push(...nuevas);
   } catch {} finally { if (pidiendo === lista) pidiendo = false; }
 }
@@ -163,7 +166,7 @@ if (window.firebase) {
       if (!D.uid) D = junta(remoto, D); // primera vez: junta lo del teléfono con la nube
       else if (D.uid !== u.uid || (remoto && remoto.ts > (D.ts || 0))) D = remoto || { favs: [], listas: [], hist: [] };
       D.uid = u.uid; doc = ref; if (D.gustos) $('#alta')?.remove(); local(); sube(); pinta();
-    } catch (e) { console.error(e); alert('No pude sincronizar tu cuenta: ' + (e.code || e.message)); }
+    } catch (e) { console.error(e); if (navigator.onLine) alert('No pude sincronizar tu cuenta: ' + (e.code || e.message)); }
   });
 }
 function junta(a, b) {
@@ -309,3 +312,7 @@ if (previa?.cola?.[previa.pos]) {
 }
 addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
 addEventListener('dragstart', e => e.preventDefault());
+
+const red = () => $('#sinred').hidden = navigator.onLine;
+addEventListener('online', red); addEventListener('offline', red); red();
+navigator.serviceWorker?.register('sw.js').catch(() => {});

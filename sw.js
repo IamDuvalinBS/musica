@@ -1,0 +1,15 @@
+// Guarda la app para que abra sin internet (primero la red, si falla la copia)
+const C = 'mambo-1';
+const BASE = ['./', 'style.css', 'inicio.js', 'menu.js', 'ajustes.js', 'app.js', 'logo.jpg',
+  ...['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`)];
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => Promise.allSettled(BASE.map(u => c.add(u)))).then(() => skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  const propio = u.origin === location.origin && !u.pathname.startsWith('/api/');
+  if (e.request.method !== 'GET' || !(propio || /(ytimg|gstatic|googleapis|dzcdn)\.(com|net)$/.test(u.hostname) && !/^(firestore|identitytoolkit|securetoken)/.test(u.hostname))) return;
+  e.respondWith(fetch(e.request).then(r => {
+    if (r.ok || r.type === 'opaque') { const copia = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(e.request, copia))); }
+    return r;
+  }).catch(async () => (await caches.match(e.request)) || Response.error()));
+});
