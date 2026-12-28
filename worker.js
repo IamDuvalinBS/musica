@@ -70,23 +70,27 @@ function canales(o, salida = []) {
 // Consigue el enlace del audio de un video: primero como ANDROID y, si no, como WEB
 async function audioDe(id) {
   const clientes = [
+    { clientName: 'ANDROID_VR', clientVersion: '1.65.10', deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L', hl: 'es', gl: 'MX' },
     { clientName: 'ANDROID', clientVersion: '19.44.38', androidSdkVersion: 34, hl: 'es', gl: 'MX' },
     { clientName: 'WEB', clientVersion: '2.20261201.00.00', hl: 'es', gl: 'MX' }
   ];
+  const fallos = [];
   for (const client of clientes) {
     const r = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ context: { client }, videoId: id, contentCheckOk: true, racyCheckOk: true })
     });
-    if (!r.ok) continue;
+    if (!r.ok) { fallos.push(`${client.clientName}: http ${r.status}`); continue; }
     const j = await r.json();
     const fmt = (j.streamingData?.adaptiveFormats || [])
       .filter(f => f.url && f.mimeType.startsWith('audio/mp4'))
       .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
     if (fmt) return fmt.url;
+    const p = j.playabilityStatus || {};
+    fallos.push(`${client.clientName}: ${p.status || '?'} ${p.reason || 'sin enlace de audio'}`);
   }
-  throw new Error('sin audio');
+  throw new Error('sin audio | ' + fallos.join(' | '));
 }
 
 export default {
