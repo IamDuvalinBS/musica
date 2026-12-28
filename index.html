@@ -10,6 +10,7 @@
   <div class="yo"><span class="avatar">M</span><strong id="nombre">Invitado</strong></div>
   <a href="#estadisticas">📈 Estadísticas de reproducción</a>
   <a href="#reciente">🕘 Contenido reciente</a>
+  <a href="#ajustes">⚙️ Ajustes</a>
   <button data-a="gustos">✨ Cambiar mis gustos</button>
   <button data-a="tema">🌓 Tema claro u oscuro</button>
   <button data-a="cuenta" id="cuenta">Entrar con Google</button>
@@ -18,7 +19,7 @@
 <main id="view"></main>
 <aside id="dock" hidden>
   <button data-a="cerrar" aria-label="Minimizar reproductor">⌄</button>
-  <div id="video"><div id="yt"></div></div>
+  <div id="video"><div id="yt"></div><div id="yt2" class="espera"></div></div>
   <div class="info"><p id="ahora" role="status"></p><button data-a="gusta" id="gusta" aria-label="Favorito">♡</button></div>
   <input id="barra" type="range" min="0" max="100" value="0" aria-label="Avance">
   <div class="tiempos"><span id="t1">0:00</span><span id="t2">0:00</span></div>
@@ -31,6 +32,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="inicio.js"></script>
 <script src="menu.js"></script>
+<script src="ajustes.js"></script>
 <script src="app.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body></html>

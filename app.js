@@ -21,25 +21,65 @@ function igual(x, y) {
 const unicas = (lista, ya = []) => lista.reduce((r, c) => (r.some(x => igual(x, c)) || ya.some(x => igual(x, c)) ? r : [...r, c]), []);
 
 // ───── Reproductor ─────
+// Dos reproductores: el que suena (yt) y el de relevo para mezclar
+let otro = null, cruce = null;
+const crea = (id, listoYa) => new YT.Player(id, { playerVars: { playsinline: 1, controls: 0 }, events: {
+  onReady: listoYa,
+  onStateChange: e => {
+    if (e.target !== yt) return;
+    if (e.data === 0) {
+      if (repite) yt.playVideo();
+      else if (!A.auto && !azar && pos >= cola.length - 1) estado(false);
+      else salta(1);
+    }
+    if (e.data === 2) finCruce();
+    if (e.data === 1 || e.data === 2) estado(e.data === 1);
+  },
+  onError: e => { if (e.target === yt) salta(1); }
+} });
 window.onYouTubeIframeAPIReady = () => {
-  yt = new YT.Player('yt', { playerVars: { playsinline: 1, controls: 0 }, events: {
-    onReady: () => { listo = true; if (pendiente) yt.loadVideoById(pendiente); },
-    onStateChange: e => {
-      if (e.data === 0) { if (repite) yt.playVideo(); else salta(1); }
-      if (e.data === 1 || e.data === 2) estado(e.data === 1);
-    },
-    onError: () => salta(1)
-  } });
+  yt = crea('yt', () => { listo = true; yt.setVolume(A.volumen); if (pendiente) yt.loadVideoById(pendiente); });
 };
-function toca(lista, i) {
+const conMezcla = () => !A.ahorro && (A.fundido > 0 || A.seguido);
+function preparaRelevo() {
+  if (!otro && listo && conMezcla()) otro = crea('yt2', () => { otro.listo = true; });
+}
+function finCruce() {
+  if (!cruce) return;
+  clearInterval(cruce); cruce = null;
+  otro.stopVideo(); yt.setVolume(A.volumen);
+}
+function siguiente(d) {
+  if (!azar) return (pos + d + cola.length) % cola.length;
+  const recientes = new Set(A.azar === 'variado' ? D.hist.slice(0, Math.min(20, cola.length - 1)).map(c => c.id) : []);
+  let libres = cola.map((c, i) => i).filter(i => i !== pos && !recientes.has(cola[i].id));
+  if (!libres.length) libres = cola.map((c, i) => i);
+  return libres[Math.floor(Math.random() * libres.length)];
+}
+function cruzar() {
+  if (cruce || !otro?.listo || repite || (!azar && pos >= cola.length - 1)) return;
+  const i = siguiente(1), viejo = yt, dura = Math.max(A.fundido, 1) * 1000, inicio = Date.now();
+  yt = otro; otro = viejo;
+  yt.setVolume(A.fundido ? 0 : A.volumen); yt.loadVideoById(cola[i].id);
+  yt.getIframe().classList.remove('espera'); viejo.getIframe().classList.add('espera');
+  toca(cola, i, true);
+  cruce = setInterval(() => {
+    const k = Math.min(1, (Date.now() - inicio) / dura);
+    if (A.fundido) { yt.setVolume(A.volumen * k); viejo.setVolume(A.volumen * (1 - k)); }
+    if (k === 1) finCruce();
+  }, 200);
+}
+function toca(lista, i, mezclando) {
+  if (!mezclando) finCruce();
   cola = [...lista]; pos = i; contada = false;
   const c = cola[pos];
   $('#dock').hidden = false; $('#video').hidden = false; $('#letra').hidden = true;
   $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
-  if (listo) yt.loadVideoById(c.id); else pendiente = c.id;
+  if (!mezclando) { if (listo) { yt.setVolume(A.volumen); yt.loadVideoById(c.id); } else pendiente = c.id; }
+  preparaRelevo();
   D.hist = [c, ...D.hist].slice(0, 200); guarda();
   corazon(); estado(true);
-  if (pos >= cola.length - 1) rellena();
+  if (A.auto && pos >= cola.length - 1) rellena();
 }
 
 // Reproducción automática: al llegar a la última, agrega más del mismo artista
@@ -69,6 +109,7 @@ setInterval(() => {
   const t = yt.getCurrentTime?.() || 0, d = yt.getDuration?.() || 0;
   $('#barra').max = d || 100; $('#barra').value = t;
   if (!contada && t > 30) { contada = true; cuentaEscucha(cola[pos]); }
+  if (conMezcla() && d > 30 && d - t <= Math.max(A.fundido, 0.8)) cruzar();
   $('#t1').textContent = reloj(t); $('#t2').textContent = reloj(d);
 }, 500);
 document.addEventListener('input', e => { if (e.target.id === 'barra' && listo) yt.seekTo(+e.target.value, true); });
@@ -82,10 +123,10 @@ window.mando = x => {
 let saltos = 0, ultimo = 0;
 async function salta(d) {
   if (!cola.length) return;
-  if (d === 1 && !azar && pos >= cola.length - 1) await rellena();
+  if (d === 1 && A.auto && !azar && pos >= cola.length - 1) await rellena();
   const ahora = Date.now(); saltos = ahora - ultimo < 3000 ? saltos + 1 : 0; ultimo = ahora;
   if (saltos > 5) return; // evita un bucle si todo falla
-  const i = azar ? Math.floor(Math.random() * cola.length) : (pos + d + cola.length) % cola.length;
+  const i = siguiente(d);
   toca(cola, i);
 }
 
@@ -146,6 +187,7 @@ function pinta() {
   const vacio = t => `<p>${t}</p>`;
   let h = '';
   if (p === 'inicio') h = inicio();
+  else if (p === 'ajustes') h = ajustes();
   else if (p === 'estadisticas') h = estadisticas();
   else if (p === 'reciente') h = `<h1>Contenido reciente</h1>${filas(sinRepetir(D.hist).slice(0, 50)) || '<p>Aún no has escuchado nada.</p>'}`;
   else if (p === 'favoritos') h = `<h1>Favoritos</h1>${filas(D.favs) || vacio('Toca ♡ en una canción para guardarla aquí.')}`;

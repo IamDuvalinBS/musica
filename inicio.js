@@ -14,7 +14,7 @@ async function reales(url) {
   }
   return salida.filter(Boolean);
 }
-const portada = c => `https://i.ytimg.com/vi/${esc(c.id)}/mqdefault.jpg`;
+const portada = c => `https://i.ytimg.com/vi/${esc(c.id)}/${A.ahorro ? 'default' : 'mqdefault'}.jpg`;
 const sinRepetir = l => l.filter((c, i) => l.findIndex(x => x.id === c.id) === i);
 const tarjetas = (k, l) => l.map((c, i) => `<button class="disco-card" data-a="estante" data-k="${k}" data-i="${i}"><img src="${portada(c)}" alt="" loading="lazy"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button>`).join('');
 
@@ -28,7 +28,7 @@ function inicio() {
     rec[0] && [`Porque escuchaste ${rec[0].t}`, () => trae('/api/mix?f=2&v=' + rec[0].id)],
     ...base.map(a => [`Parecido a ${a}`, () => reales('/api/similares?a=' + encodeURIComponent(a))]),
     ['Popular ahora', () => reales('/api/populares')]
-  ].filter(Boolean);
+  ].filter(x => x && !A.ahorro);
   filasInicio.forEach(([, pide], n) => pide().then(l => {
     const el = $('#est' + n);
     if (!el) return;
