@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mambo Music</title><link rel="icon" href="logo.jpg"><meta name="theme-color" content="#0a0617">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Bricolage+Grotesque:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><img src="logo.jpg" alt=""><b>Mambo Music</b><button data-a="tema">Cambiar tema</button></header>
+<nav aria-label="Navegación"><a href="#buscar">Buscar</a><a href="#favoritos">Favoritos</a><a href="#listas">Listas</a><a href="#recap">Recap</a><a href="#radio">Radio</a></nav>
+<main id="view"></main>
+<aside id="dock" hidden>
+  <div id="video"><div id="yt"></div></div>
+  <p id="ahora" role="status"></p>
+  <div class="ctl"><button data-a="ant">Anterior</button><button data-a="pausa">Pausa</button><button data-a="sig">Siguiente</button><button data-a="azar">Aleatorio</button><button data-a="letra">Letra</button></div>
+  <pre id="letra" hidden></pre>
+</aside>
+<audio id="radio"></audio>
+<script src="app.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body></html>
