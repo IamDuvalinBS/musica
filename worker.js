@@ -12,6 +12,27 @@ function videos(o, salida = []) {
   return salida;
 }
 
+async function porApi(q) {
+  const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20261201.00.00', hl: 'es', gl: 'MX' } }, query: q })
+  });
+  if (!r.ok) throw new Error(`api ${r.status}`);
+  return r.json();
+}
+
+// Plan B: la página normal de resultados trae los mismos datos dentro del HTML
+async function porPagina(q) {
+  const r = await fetch(`https://www.youtube.com/results?hl=es&search_query=${encodeURIComponent(q)}`, {
+    headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36', cookie: 'SOCS=CAI' }
+  });
+  if (!r.ok) throw new Error(`página ${r.status}`);
+  const datos = (await r.text()).match(/ytInitialData\s*=\s*(\{.+?\});\s*<\/script>/s);
+  if (!datos) throw new Error('página sin datos');
+  return JSON.parse(datos[1]);
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -22,19 +43,22 @@ export default {
     const guardado = await caches.default.match(llave);
     if (guardado) return guardado;
     try {
-      const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20261201.00.00', hl: 'es', gl: 'MX' } }, query: q })
-      });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const lista = videos(await r.json()).slice(0, 15);
+      let lista = [];
+      const fallos = [];
+      for (const plan of [porApi, porPagina]) { // si el primero falla, prueba el segundo
+        try {
+          lista = videos(await plan(q)).slice(0, 15);
+          if (lista.length) break;
+          fallos.push('sin resultados');
+        } catch (e) { fallos.push(e.message); }
+      }
+      if (!lista.length && !fallos.includes('sin resultados')) throw new Error(fallos.join(' / '));
       const res = json(lista, 200, lista.length ? 21600 : 0);
       if (lista.length) ctx.waitUntil(caches.default.put(llave, res.clone()));
       return res;
     } catch (err) {
       console.error(err);
-      return json({ e: 'YouTube no respondió. Intenta otra vez.' }, 502);
+      return json({ e: `YouTube no respondió (${err.message}).` }, 502);
     }
   }
 };
