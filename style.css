@@ -1,38 +1,38 @@
-:root{--bg:#0a0617;--s1:#150d30;--s2:#201648;--tx:#f8f3ff;--mu:#a99dd2;--pk:#ff2e9a;--or:#ff8a1f;--cy:#17e4ff}
-[data-theme=light]{--bg:#fff6fb;--s1:#fff;--s2:#f6ecff;--tx:#1c1033;--mu:#6f5f95}
+/* Estilo "vinilo": verde petróleo y ámbar */
+:root{--bg:#07252b;--s1:#0d3740;--s2:#14505a;--tx:#eef7f4;--mu:#94bcb6;--ac:#ffc857}
+[data-theme=light]{--bg:#e8f4f1;--s1:#fff;--s2:#cfe7e2;--tx:#07252b;--mu:#45706a;--ac:#a86500}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--tx);font:16px/1.5 Figtree,system-ui,sans-serif;padding-bottom:70px}
-h1,header b{font-family:'Bricolage Grotesque',system-ui,sans-serif}
-header{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:2px solid var(--pk)}
-header img{width:38px;height:38px;border-radius:12px}header b{flex:1}
-button,input{font:inherit;color:inherit;border:0;border-radius:12px;background:var(--s2);padding:8px 12px}
-button{cursor:pointer}:focus-visible{outline:3px solid var(--cy)}
-.pri{background:linear-gradient(135deg,var(--pk),var(--or));color:#fff;font-weight:800}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:var(--s1);padding:14px 4px;z-index:2}
-nav a{color:var(--mu);text-decoration:none;font-weight:600;font-size:.9rem}nav a.on{color:var(--pk)}
-main{padding:16px;max-width:720px;margin:auto}h1{margin:8px 0 12px}
-form{display:flex;gap:8px;margin-bottom:12px}input{flex:1;min-width:0}
-.fila{display:flex;gap:8px;align-items:center;background:var(--s1);border-radius:14px;padding:8px;margin-bottom:8px}
-.fila .t{flex:1;min-width:0;text-align:left;background:none;padding:0}.fila img{width:56px;height:42px;object-fit:cover;border-radius:8px}
-small{display:block;color:var(--mu)}
-#dock{background:var(--s1);padding:10px;max-width:720px;margin:auto;border-radius:18px 18px 0 0}
-#video,#video iframe{width:100%;height:220px;border:0}
-.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ctl button.on{background:var(--pk)}
-pre{white-space:pre-wrap;font:inherit;max-height:240px;overflow:auto;margin-top:10px}
-@media(min-width:1000px){
- nav{top:61px;right:auto;width:180px;flex-direction:column;justify-content:flex-start;gap:22px;padding:24px}
- body{padding:0 380px 0 180px}
- #dock{position:fixed;right:0;top:61px;bottom:0;width:380px;overflow:auto;border-radius:0}}
-
-#dock{background:linear-gradient(#3a1a66,var(--s1));padding:14px}
-#video,#video iframe{border-radius:14px;overflow:hidden}
-.info{display:flex;align-items:center;gap:8px;margin-top:10px}.info p{flex:1;min-width:0}
-#gusta{background:none;font-size:1.6rem;color:var(--pk)}
-#barra{width:100%;padding:0;accent-color:var(--pk)}
-.tiempos{display:flex;justify-content:space-between;color:var(--mu);font-size:.8rem}
-.ctl{justify-content:space-between;align-items:center;flex-wrap:nowrap}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 Sora,system-ui,sans-serif;padding-bottom:96px}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px}header b{flex:1;font-weight:800}
+.disco{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,var(--bg) 0 9%,var(--ac) 10% 32%,#000 34% 48%,#333 50%,#000 54%)}
+button,input{font:inherit;color:inherit;border:0;border-radius:99px;background:var(--s2);padding:9px 16px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--ac)}
+.pri{background:var(--ac);color:var(--bg);font-weight:800}
+nav{position:fixed;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;background:var(--s2);padding:6px;border-radius:99px;z-index:2;box-shadow:0 8px 24px #0006}
+nav a{color:var(--tx);text-decoration:none;font-size:.75rem;padding:9px 10px;border-radius:99px}
+nav a.on{background:var(--ac);color:var(--bg);font-weight:800}
+main{padding:8px 16px;max-width:720px;margin:auto}h1{font-size:2rem;font-weight:800;margin:4px 0 14px}
+form{display:flex;gap:8px;margin-bottom:16px}input{flex:1;min-width:0}
+/* canciones como portadas en rejilla */
+#res,.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.fila{display:flex;flex-wrap:wrap;align-content:start;gap:4px}
+.fila img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px}
+.fila .t{width:100%;text-align:left;background:none;padding:0;border-radius:0;font-weight:600;font-size:.85rem;overflow-wrap:anywhere}
+.fila>button:not(.t){background:none;padding:0 10px 0 0;color:var(--ac);font-size:1.3rem}
+span.t{flex:1}
+.fila:not(:has(img)){background:var(--s1);border-radius:16px;padding:12px;margin-bottom:8px;flex-wrap:nowrap}
+small{display:block;color:var(--mu);font-weight:400}
+/* reproductor */
+#dock{background:var(--s1);padding:16px;margin:8px 12px;border-radius:28px}
+#video,#video iframe{width:100%;height:220px;border:0;border-radius:18px;overflow:hidden}
+.info{display:flex;align-items:center;gap:8px;margin-top:12px}.info p{flex:1;min-width:0}
+#gusta{background:none;font-size:1.6rem;color:var(--ac)}
+#barra{width:100%;padding:0;accent-color:var(--ac)}
+.tiempos{display:flex;justify-content:space-between;color:var(--mu);font-size:.75rem}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
 .ctl button{background:none;padding:8px;line-height:0}
 .ctl svg{width:28px;height:28px;fill:currentColor}
-.ctl button.on{background:none;color:var(--pk)}
-#play{background:var(--tx);color:var(--bg);border-radius:50%;padding:14px}
-[data-theme=light] #dock{background:var(--s2)}
+.ctl button.on{color:var(--ac)}
+#play{background:var(--ac);color:var(--bg);padding:16px;border-radius:22px}
+pre{white-space:pre-wrap;font:inherit;max-height:240px;overflow:auto;margin-top:10px}
+@media(min-width:1000px){body{padding-right:390px}#dock{position:fixed;right:0;top:0;bottom:80px;width:370px;overflow:auto}}

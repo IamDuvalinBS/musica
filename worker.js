@@ -33,9 +33,32 @@ async function porPagina(q) {
   return JSON.parse(datos[1]);
 }
 
+// Canciones parecidas: la "mezcla" que arma YouTube a partir de un video
+function parecidas(o, salida = []) {
+  if (!o || typeof o !== 'object') return salida;
+  const v = o.playlistPanelVideoRenderer;
+  if (v?.videoId) salida.push({ id: v.videoId, t: texto(v.title), a: texto(v.shortBylineText).replace(/ - Topic$/, '') });
+  else for (const hijo of Object.values(o)) parecidas(hijo, salida);
+  return salida;
+}
+
+async function mezcla(id) {
+  const r = await fetch('https://www.youtube.com/youtubei/v1/next?prettyPrint=false', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20261201.00.00', hl: 'es', gl: 'MX' } }, videoId: id, playlistId: `RD${id}` })
+  });
+  return r.ok ? parecidas(await r.json()) : [];
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/mix') {
+      const id = url.searchParams.get('v') || '';
+      if (!/^[\w-]{11}$/.test(id)) return json([], 400);
+      return json(await mezcla(id).catch(() => []));
+    }
     if (url.pathname !== '/api/buscar') return env.ASSETS.fetch(req);
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase();
     if (!q) return json({ e: 'Escribe algo para buscar.' }, 400);
