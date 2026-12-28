@@ -11,7 +11,7 @@ main{padding:8px 16px;max-width:900px;margin:auto}h1{font-size:26px;font-weight:
 .atajos button{display:flex;align-items:center;gap:8px;background:var(--s);border-radius:6px;overflow:hidden;text-align:left;height:56px}
 .atajos img{width:56px;height:56px;object-fit:cover}.atajos span{font-weight:700;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:6px}
 .riel{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;min-height:60px}
-.disco-card{flex:0 0 140px;text-align:left;align-self:start}.disco-card img{width:140px;height:140px;object-fit:cover;border-radius:8px}
+.disco-card{flex:0 0 140px;min-width:0;width:140px;overflow:hidden;text-align:left;align-self:start}.disco-card img{width:140px;height:140px;object-fit:cover;border-radius:8px}
 .disco-card b,.disco-card small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}small{color:var(--mu);display:block}
 form{display:flex;gap:8px;margin-bottom:16px}input[type=search],form input{flex:1;min-width:0;width:100%;background:var(--s);border-radius:8px;padding:13px 14px}
 .pri{background:var(--ac)!important;color:var(--on)!important;border-radius:99px;padding:11px 20px;font-weight:800}

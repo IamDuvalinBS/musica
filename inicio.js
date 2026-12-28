@@ -2,7 +2,18 @@
 const EST = {}, memo = new Map();
 const GENEROS = ['Corridos tumbados', 'Regional mexicano', 'Reggaetón', 'Pop', 'Bachata', 'Banda', 'Rap', 'Rock', 'Cumbia', 'Electrónica', 'Baladas', 'Salsa'];
 const trae = url => memo.get(url) || memo.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject()).catch(() => (memo.delete(url), []))).get(url);
-const busca = q => trae('/api/buscar?q=' + encodeURIComponent(q));
+const busca = q => trae('/api/buscar?v=2&q=' + encodeURIComponent(q));
+// Convierte las canciones de Deezer en videos para reproducir, de 4 en 4
+async function reales(url) {
+  const lista = await trae(url), salida = [];
+  for (let i = 0; i < lista.length; i += 4) {
+    salida.push(...await Promise.all(lista.slice(i, i + 4).map(async x => {
+      const [v] = await busca(`${x.a} ${x.t}`);
+      return v && { id: v.id, t: x.t, a: x.a };
+    })));
+  }
+  return salida.filter(Boolean);
+}
 const portada = c => `https://i.ytimg.com/vi/${esc(c.id)}/mqdefault.jpg`;
 const sinRepetir = l => l.filter((c, i) => l.findIndex(x => x.id === c.id) === i);
 const tarjetas = (k, l) => l.map((c, i) => `<button class="disco-card" data-a="estante" data-k="${k}" data-i="${i}"><img src="${portada(c)}" alt="" loading="lazy"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button>`).join('');
@@ -11,11 +22,12 @@ function inicio() {
   const g = D.gustos || { artistas: [], generos: [] }, h = new Date().getHours();
   const rec = EST.rec = sinRepetir(D.hist).slice(0, 6);
   const top = EST.top = sinRepetir([...D.hist].sort((a, b) => D.hist.filter(x => x.id === b.id).length - D.hist.filter(x => x.id === a.id).length)).slice(0, 10);
+  // Artistas de lo último que sonó; si no hay historial, los que elegiste
+  const base = [...new Set([...rec.map(c => c.a), ...g.artistas])].slice(0, 3);
   const filasInicio = [
-    ...g.artistas.slice(-5).map(a => [`Porque te gusta ${a}`, () => busca(a + ' canciones')]),
-    rec[0] && [`Parecido a ${rec[0].t}`, () => trae('/api/mix?v=' + rec[0].id)],
-    ['Popular ahora', () => busca(`éxitos ${new Date().getFullYear()} ${g.idioma === 'Inglés' ? 'hits' : 'música popular México'}`)],
-    ...g.generos.map(x => [x, () => busca(`${x} éxitos`)])
+    rec[0] && [`Porque escuchaste ${rec[0].t}`, () => trae('/api/mix?f=2&v=' + rec[0].id)],
+    ...base.map(a => [`Parecido a ${a}`, () => reales('/api/similares?a=' + encodeURIComponent(a))]),
+    ['Popular ahora', () => reales('/api/populares')]
   ].filter(Boolean);
   filasInicio.forEach(([, pide], n) => pide().then(l => {
     const el = $('#est' + n);

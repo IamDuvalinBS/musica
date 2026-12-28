@@ -3,11 +3,19 @@
 const json = (d, status = 200, cache = 0) => Response.json(d, { status, headers: { 'cache-control': `public, max-age=${cache}` } });
 const texto = o => o?.simpleText || o?.runs?.map(r => r.text).join('') || '';
 
+// Solo canciones: de 1 a 8 minutos y sin mezclas ni recopilaciones
+const esCancion = v => {
+  const s = texto(v.lengthText).split(':').reduce((n, x) => n * 60 + +x, 0);
+  return s >= 60 && s <= 480 && !/\b(mix|enganchad\w*|playlist|full album|[aá]lbum completo|grandes [eé]xitos|mejores canciones|recopilaci[oó]n|\d+ ?horas?)(?![a-z])/i.test(texto(v.title));
+};
+const deezer = ruta => fetch('https://api.deezer.com/' + ruta).then(r => r.json()).then(d => d.data || []).catch(() => []);
+const cancion = x => ({ t: x.title_short || x.title, a: x.artist.name });
+
 // Recorre la respuesta y junta todos los videos, esté donde esté cada uno
 function videos(o, salida = []) {
   if (!o || typeof o !== 'object') return salida;
   const v = o.videoRenderer;
-  if (v?.videoId && v.lengthText) salida.push({ id: v.videoId, t: texto(v.title), a: texto(v.ownerText).replace(/ - Topic$/, ''), f: v.channelThumbnailSupportedRenderers?.channelThumbnailWithLinkRenderer?.thumbnail?.thumbnails?.[0]?.url }); // sin duración = en vivo
+  if (v?.videoId && esCancion(v)) salida.push({ id: v.videoId, t: texto(v.title), a: texto(v.ownerText).replace(/ - Topic$/, ''), f: v.channelThumbnailSupportedRenderers?.channelThumbnailWithLinkRenderer?.thumbnail?.thumbnails?.[0]?.url }); // sin duración = en vivo
   else for (const hijo of Object.values(o)) videos(hijo, salida);
   return salida;
 }
@@ -37,7 +45,7 @@ async function porPagina(q) {
 function parecidas(o, salida = []) {
   if (!o || typeof o !== 'object') return salida;
   const v = o.playlistPanelVideoRenderer;
-  if (v?.videoId) salida.push({ id: v.videoId, t: texto(v.title), a: texto(v.shortBylineText).replace(/ - Topic$/, '') });
+  if (v?.videoId && esCancion(v)) salida.push({ id: v.videoId, t: texto(v.title), a: texto(v.shortBylineText).replace(/ - Topic$/, '') });
   else for (const hijo of Object.values(o)) parecidas(hijo, salida);
   return salida;
 }
@@ -76,10 +84,23 @@ export default {
       if (!l.length) l = canales(await porApi(n, 'EgIQAg==').catch(() => null)).slice(0, 12);
       return json(l, 200, l.length ? 86400 : 0);
     }
+    if (url.pathname === '/api/populares') {
+      const l = (await deezer('chart/0/tracks?limit=10')).map(cancion);
+      return json(l, 200, l.length ? 21600 : 0);
+    }
+    if (url.pathname === '/api/similares') {
+      const n = (url.searchParams.get('a') || '').trim().slice(0, 60);
+      const [artista] = n ? await deezer('search/artist?limit=1&q=' + encodeURIComponent(n)) : [];
+      if (!artista) return json([]);
+      const parecidos = await deezer(`artist/${artista.id}/related?limit=5`);
+      const tops = await Promise.all(parecidos.map(p => deezer(`artist/${p.id}/top?limit=2`)));
+      const l = tops.flat().map(cancion);
+      return json(l, 200, l.length ? 86400 : 0);
+    }
     if (url.pathname !== '/api/buscar') return env.ASSETS.fetch(req);
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase();
     if (!q) return json({ e: 'Escribe algo para buscar.' }, 400);
-    const llave = new Request(`${url.origin}/api/buscar?q=${encodeURIComponent(q)}`);
+    const llave = new Request(`${url.origin}/api/buscar?v=2&q=${encodeURIComponent(q)}`);
     const guardado = await caches.default.match(llave);
     if (guardado) return guardado;
     try {

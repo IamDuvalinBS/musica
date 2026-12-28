@@ -1,7 +1,6 @@
 // Funciones inspiradas en Musify (gokadzev/Musify), reescritas para web.
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const RADIOS = [['Capital London', 'https://media-ssl.musicradio.com/CapitalMP3'], ['Top Hits', 'https://cdn.onlyhitsradio.net/tophits'], ['bigFM', 'https://stream.bigfm.de/deutschland/mp3-128/'], ['KissFM 104.5', 'https://ice-11.spilarinn.is/kissfm']];
 let D = { favs: [], listas: [], hist: [] };
 try { Object.assign(D, JSON.parse(localStorage.getItem('musica')) || {}); } catch {}
 const local = () => { try { localStorage.setItem('musica', JSON.stringify(D)); } catch {} };
@@ -35,7 +34,6 @@ window.onYouTubeIframeAPIReady = () => {
 function toca(lista, i) {
   cola = [...lista]; pos = i;
   const c = cola[pos];
-  $('#radio').pause();
   $('#dock').hidden = false; $('#video').hidden = false; $('#letra').hidden = true;
   $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
   if (listo) yt.loadVideoById(c.id); else pendiente = c.id;
@@ -52,8 +50,8 @@ async function rellena() {
   try {
     const pide = async u => { const r = await fetch(u); return r.ok ? r.json() : []; };
     const ya = [...lista, ...D.hist.slice(0, 30)];
-    let nuevas = unicas(await pide('/api/mix?v=' + c.id), ya);
-    if (!nuevas.length) nuevas = unicas(await pide('/api/buscar?q=' + encodeURIComponent(c.a || c.t)), ya);
+    let nuevas = unicas(await pide('/api/mix?f=2&v=' + c.id), ya);
+    if (!nuevas.length) nuevas = unicas(await pide('/api/buscar?v=2&q=' + encodeURIComponent(c.a || c.t)), ya);
     if (cola === lista) cola.push(...nuevas);
   } catch {} finally { if (pidiendo === lista) pidiendo = false; }
 }
@@ -78,8 +76,6 @@ document.addEventListener('input', e => { if (e.target.id === 'barra' && listo) 
 window.mando = x => {
   if (x === 'sig') return salta(1);
   if (x === 'ant') return salta(-1);
-  const r = $('#radio');
-  if (!cola.length) { x === 'play' ? r.play() : r.pause(); return window.App?.estado('Radio en vivo', 'Mambo Music', x === 'play'); }
   if (listo) x === 'play' ? yt.playVideo() : yt.pauseVideo();
 };
 let saltos = 0, ultimo = 0;
@@ -155,7 +151,6 @@ function pinta() {
     h = l ? `<h1>${esc(l.n)}</h1><p><button data-a="volver">Volver</button> <button data-a="borra">Borrar lista</button></p><br>${filas(l.c, true) || vacio('Agrega canciones con ＋.')}`
       : `<h1>Listas</h1><form data-f="lista"><input name="v" placeholder="Nombre de la lista" required maxlength="40"><button class="pri">Crear lista</button></form>${D.listas.map((x, i) => `<div class="fila"><button class="t" data-a="abre" data-i="${i}">${esc(x.n)}<small>${x.c.length} canciones</small></button></div>`).join('')}`;
   } else if (p === 'recap') h = `<h1>Recap</h1>${D.hist.length ? `<p>Tus últimas ${D.hist.length} reproducciones.</p><h2>Canciones</h2>${masOidas('t')}<h2>Artistas</h2>${masOidas('a')}` : vacio('Escucha algo y vuelve.')}`;
-  else if (p === 'radio') h = `<h1>Radio en vivo</h1>${RADIOS.map((r, i) => `<div class="fila"><button class="t" data-a="radio" data-i="${i}">${r[0]}</button></div>`).join('')}<button data-a="para">Detener radio</button>`;
   else h = `<h1>Buscar</h1><form data-f="buscar"><input name="v" type="search" placeholder="Canción o artista" required><button class="pri">Buscar</button></form><div id="res" style="display:block">${filas(resultados.length ? resultados : D.hist.filter((c, i, a) => a.findIndex(x => x.id === c.id) === i).slice(0, 10))}</div>`;
   if (['favoritos', 'listas', 'recap'].includes(p)) h = `<div class="tabs">${[['favoritos', 'Me gusta'], ['listas', 'Listas'], ['recap', 'Recap']].map(([k, n]) => `<a href="#${k}" class="${k === p ? 'on' : ''}">${n}</a>`).join('')}</div>` + h;
   $('#view').innerHTML = h;
@@ -169,7 +164,7 @@ document.addEventListener('submit', async e => {
   if (f.dataset.f === 'lista') { D.listas.push({ n: v, c: [] }); guarda(); return pinta(); }
   $('#res').textContent = 'Buscando…';
   try {
-    const r = await fetch('/api/buscar?q=' + encodeURIComponent(v)), d = await r.json();
+    const r = await fetch('/api/buscar?v=2&q=' + encodeURIComponent(v)), d = await r.json();
     if (!r.ok) throw new Error(d.e);
     resultados = unicas(d);
     if (!d.length && $('#res')) return void ($('#res').textContent = 'Sin resultados.');
@@ -198,14 +193,6 @@ document.addEventListener('click', async e => {
   if (a === 'azar') { azar = !azar; return b.classList.toggle('on', azar); }
   if (a === 'pausa') { if (listo) yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo(); return; }
   if (a === 'tema') { const d = document.documentElement.dataset; d.theme = d.theme === 'light' ? '' : 'light'; try { localStorage.setItem('tema', d.theme); } catch {} return; }
-  if (a === 'radio') {
-    if (listo) yt.stopVideo();
-    pendiente = null; cola = []; $('#dock').hidden = true;
-    $('#radio').src = RADIOS[i][1];
-    window.App?.estado('Radio en vivo', RADIOS[i][0], true);
-    return $('#radio').play().catch(() => alert('Esa radio no respondió.'));
-  }
-  if (a === 'para') { window.App?.estado('Radio en vivo', 'Detenida', false); return $('#radio').pause(); }
   if (a === 'letra') {
     const s = cola[pos], el = $('#letra');
     if (!el.hidden || !s) return void (el.hidden = true);
