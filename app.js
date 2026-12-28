@@ -41,7 +41,7 @@ function filas(canciones, quitar) {
     <button data-a="fav" data-i="${i}" aria-label="Favorito">${D.favs.some(f => f.id === c.id) ? '♥' : '♡'}</button>
     <button data-a="${quitar ? 'quita' : 'agrega'}" data-i="${i}" aria-label="${quitar ? 'Quitar de la lista' : 'Agregar a una lista'}">${quitar ? '✕' : '＋'}</button></div>`).join('');
 }
-const top = campo => Object.entries(D.hist.reduce((n, c) => (n[c[campo]] = (n[c[campo]] || 0) + 1, n), Object.create(null)))
+const masOidas = campo => Object.entries(D.hist.reduce((n, c) => (n[c[campo]] = (n[c[campo]] || 0) + 1, n), Object.create(null)))
   .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `<div class="fila"><span class="t">${esc(k)}</span>${v}</div>`).join('');
 
 function pinta() {
@@ -54,7 +54,7 @@ function pinta() {
     const l = D.listas[abierta];
     h = l ? `<h1>${esc(l.n)}</h1><p><button data-a="volver">Volver</button> <button data-a="borra">Borrar lista</button></p><br>${filas(l.c, true) || vacio('Agrega canciones con ＋.')}`
       : `<h1>Listas</h1><form data-f="lista"><input name="v" placeholder="Nombre de la lista" required maxlength="40"><button class="pri">Crear lista</button></form>${D.listas.map((x, i) => `<div class="fila"><button class="t" data-a="abre" data-i="${i}">${esc(x.n)}<small>${x.c.length} canciones</small></button></div>`).join('')}`;
-  } else if (p === 'recap') h = `<h1>Recap</h1>${D.hist.length ? `<p>Tus últimas ${D.hist.length} reproducciones.</p><h2>Canciones</h2>${top('t')}<h2>Artistas</h2>${top('a')}` : vacio('Escucha algo y vuelve.')}`;
+  } else if (p === 'recap') h = `<h1>Recap</h1>${D.hist.length ? `<p>Tus últimas ${D.hist.length} reproducciones.</p><h2>Canciones</h2>${masOidas('t')}<h2>Artistas</h2>${masOidas('a')}` : vacio('Escucha algo y vuelve.')}`;
   else if (p === 'radio') h = `<h1>Radio en vivo</h1>${RADIOS.map((r, i) => `<div class="fila"><button class="t" data-a="radio" data-i="${i}">${r[0]}</button></div>`).join('')}<button data-a="para">Detener radio</button>`;
   else h = `<h1>Buscar</h1><form data-f="buscar"><input name="v" type="search" placeholder="Canción o artista" required><button class="pri">Buscar</button></form><div id="res">${filas(resultados.length ? resultados : D.hist.filter((c, i, a) => a.findIndex(x => x.id === c.id) === i).slice(0, 10))}</div>`;
   $('#view').innerHTML = h;
