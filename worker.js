@@ -12,11 +12,11 @@ function videos(o, salida = []) {
   return salida;
 }
 
-async function porApi(q) {
+async function porApi(q, params) {
   const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20261201.00.00', hl: 'es', gl: 'MX' } }, query: q })
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20261201.00.00', hl: 'es', gl: 'MX' } }, query: q, params })
   });
   if (!r.ok) throw new Error(`api ${r.status}`);
   return r.json();
@@ -51,6 +51,14 @@ async function mezcla(id) {
   return r.ok ? parecidas(await r.json()) : [];
 }
 
+function canales(o, salida = []) {
+  if (!o || typeof o !== 'object') return salida;
+  const c = o.channelRenderer;
+  if (c) salida.push({ n: texto(c.title).replace(/VEVO$| - Topic$| Official$| Oficial$/i, '').trim(), f: (c.thumbnail?.thumbnails?.at(-1)?.url || '').replace(/^\/\//, 'https://').replace(/=s\d+/, '=s96') });
+  else for (const hijo of Object.values(o)) canales(hijo, salida);
+  return salida;
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -58,6 +66,11 @@ export default {
       const id = url.searchParams.get('v') || '';
       if (!/^[\w-]{11}$/.test(id)) return json([], 400);
       return json(await mezcla(id).catch(() => []));
+    }
+    if (url.pathname === '/api/artistas') {
+      const n = (url.searchParams.get('q') || '').trim().slice(0, 60);
+      if (!n) return json([], 400);
+      return json(canales(await porApi(n, 'EgIQAg==').catch(() => null)).slice(0, 12), 200, 86400);
     }
     if (url.pathname !== '/api/buscar') return env.ASSETS.fetch(req);
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase();

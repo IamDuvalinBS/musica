@@ -12,7 +12,7 @@ function inicio() {
   const rec = EST.rec = sinRepetir(D.hist).slice(0, 6);
   const top = EST.top = sinRepetir([...D.hist].sort((a, b) => D.hist.filter(x => x.id === b.id).length - D.hist.filter(x => x.id === a.id).length)).slice(0, 10);
   const filasInicio = [
-    ...g.artistas.map(a => [`Porque te gusta ${a}`, () => busca(a + ' canciones')]),
+    ...g.artistas.slice(-5).map(a => [`Porque te gusta ${a}`, () => busca(a + ' canciones')]),
     rec[0] && [`Parecido a ${rec[0].t}`, () => trae('/api/mix?v=' + rec[0].id)],
     ['Popular ahora', () => busca(`éxitos ${new Date().getFullYear()} ${g.idioma === 'Inglés' ? 'hits' : 'música popular México'}`)],
     ...g.generos.map(x => [x, () => busca(`${x} éxitos`)])
@@ -31,43 +31,54 @@ function inicio() {
     <button data-a="gustos">Cambiar mis gustos</button>`;
 }
 
+const ARTISTAS = ['Junior H', 'Peso Pluma', 'Fuerza Regida', 'Bad Bunny', 'Karol G', 'Natanael Cano', 'Shakira', 'Taylor Swift', 'Carín León', 'Grupo Frontera', 'Feid', 'Rauw Alejandro', 'Tito Double P', 'Luis Miguel', 'Christian Nodal', 'Romeo Santos', 'The Weeknd', 'Billie Eilish', 'Santa Fe Klan', 'Ángeles Azules', 'Julión Álvarez', 'Daddy Yankee', 'Myke Towers', 'Dua Lipa', 'Eminem', 'Maná', 'Soda Stereo', 'Juan Gabriel', 'Selena', 'Banda MS', 'Neton Vega', 'Xavi', 'Young Miko', 'Kenia Os'];
+const artistas = q => trae('/api/artistas?q=' + encodeURIComponent(q));
+const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+
 function preguntas() {
   if ($('#alta')) return;
   const g = { artistas: [...(D.gustos?.artistas || [])], generos: [...(D.gustos?.generos || [])], idioma: D.gustos?.idioma || 'Español' };
   const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'alta' }));
-  let paso = 0, halladas = [], reloj;
-  const chips = (l, sel, tipo) => `<div class="chips">${l.map(x => `<button data-g="${tipo}" data-v="${esc(x)}" class="${sel.includes(x) ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>`;
-  const limpio = t => t.toLowerCase().replace(/[^a-z0-9ñ]/g, '');
-  const orbita = () => {
-    const l = [...new Set([...halladas, ...g.artistas, 'Junior H', 'Peso Pluma', 'Fuerza Regida', 'Bad Bunny', 'Karol G', 'Taylor Swift', 'Natanael Cano', 'Shakira'])].slice(0, 8);
-    return l.map((a, i) => `<button data-g="art" data-v="${esc(a)}" class="${g.artistas.includes(a) ? 'on' : ''}" style="--a:${i * 360 / l.length}deg;--d:-${i * 0.7}s"><span><i>${esc(a[0])}</i><small>${esc(a)}</small></span></button>`).join('');
+  if (navigator.deviceMemory <= 2) el.className = 'ligero'; // gama baja: sin movimiento
+  let paso = 0, tanda = 0, espera;
+  const circulo = (a, extra = '') => `<button data-g="art" data-v="${esc(a)}" class="${g.artistas.includes(a) ? 'on' : ''}" ${extra}><i>${esc(a[0])}</i><small>${esc(a)}</small></button>`;
+  const rueda = () => {
+    const l = Array.from({ length: 16 }, (_, i) => ARTISTAS[(tanda * 16 + i) % ARTISTAS.length]);
+    return [l.slice(0, 6), l.slice(6)].map((v, n) => v.map((a, i) => circulo(a, `style="--a:${i * 360 / v.length}deg" data-r="${n}"`)).join('')).join('');
   };
-  // Foto del canal del artista; si no hay, la portada de su canción
-  const fotos = () => el.querySelectorAll('.orbita button').forEach(async b => {
-    const l = await busca(b.dataset.v);
-    const c = l.find(x => x.f && limpio(x.a).includes(limpio(b.dataset.v))) || l[0];
-    const i = b.querySelector('i');
-    if (c && i) i.style.backgroundImage = `url("${encodeURI(c.f && limpio(c.a).includes(limpio(b.dataset.v)) ? c.f : portada(c))}")`;
-  });
-  const elegidos = () => chips(g.artistas, g.artistas, 'art');
+  const elegidos = () => g.artistas.map(a => `<button data-g="art" data-v="${esc(a)}" class="on">${esc(a)} ✕</button>`).join('');
+  const foto = (b, f) => { if (f) b.querySelector('i').style.backgroundImage = `url("${encodeURI(f)}")`; };
+  // Una por una, para no saturar teléfonos lentos
+  async function fotos() {
+    for (const b of el.querySelectorAll('.rueda button')) {
+      if (!b.isConnected) return;
+      const l = await artistas(b.dataset.v);
+      foto(b, (l.find(x => plano(x.n) === plano(b.dataset.v)) || l[0])?.f);
+    }
+  }
   const pinto = () => {
-    el.innerHTML = `<div>${[
-      `<div class="escena"><h1>¿A quién escuchas más?</h1><div class="orbita">${orbita()}</div></div><input id="qa" type="search" placeholder="Buscar artista o canción" aria-label="Buscar artista"><div id="sel">${elegidos()}</div>`,
-      `<h1>¿Qué géneros te gustan?</h1><p>Elige hasta 4.</p>${chips(GENEROS, g.generos, 'gen')}`,
-      `<h1>¿En qué idioma prefieres tu música?</h1>${chips(['Español', 'Inglés'], [g.idioma], 'idi')}`
+    el.innerHTML = `<div class="paso">${[
+      `<input id="qa" type="search" placeholder="Busca cualquier artista" aria-label="Buscar artista">
+       <div class="hallados" hidden></div>
+       <div class="escena"><h1>¿A quién escuchas?</h1><div class="rueda">${rueda()}</div></div>
+       <button data-g="mas" class="liga">Ver otros artistas</button><div class="chips" id="sel">${elegidos()}</div>`,
+      `<h1>¿Qué géneros te prenden?</h1><p>Elige hasta 4.</p><div class="generos">${GENEROS.map((x, i) => `<button data-g="gen" data-v="${x}" class="${g.generos.includes(x) ? 'on' : ''}" style="--h:${i * 30};--i:${i}">${x}</button>`).join('')}</div>`,
+      `<h1>¿En qué idioma?</h1><div class="idiomas">${['Español', 'Inglés'].map((x, i) => `<button data-g="idi" data-v="${x}" class="${g.idioma === x ? 'on' : ''}" style="--i:${i}"><span class="barras"><b></b><b></b><b></b><b></b></span>${x}</button>`).join('')}</div>`
     ][paso]}<footer><button data-g="salta">Omitir</button><button class="pri" data-g="sig">${paso < 2 ? 'Siguiente' : 'Empezar a escuchar'}</button></footer></div>`;
     if (!paso) fotos();
   };
   el.addEventListener('input', e => {
-    clearTimeout(reloj);
-    const q = e.target.value.trim();
-    if (q.length < 3) return;
-    reloj = setTimeout(async () => {
-      const l = await busca(q);
-      halladas = [...new Set(l.map(c => c.a.replace(/VEVO$| Official$/i, '').trim()))].slice(0, 6);
-      const o = el.querySelector('.orbita');
-      if (o) { o.innerHTML = orbita(); fotos(); }
-    }, 600);
+    clearTimeout(espera);
+    const q = e.target.value.trim(), caja = el.querySelector('.hallados');
+    caja.hidden = !q; el.querySelector('.escena').hidden = !!q;
+    if (q.length < 2) return void (caja.innerHTML = '');
+    caja.innerHTML = '<p>Buscando…</p>';
+    espera = setTimeout(async () => {
+      const l = await artistas(q);
+      if (e.target.value.trim() !== q) return;
+      caja.innerHTML = l.map(x => circulo(x.n)).join('') || '<p>No encontré ese artista.</p>';
+      caja.querySelectorAll('button').forEach((b, i) => foto(b, l[i].f));
+    }, 500);
   });
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-g]');
@@ -77,11 +88,11 @@ function preguntas() {
       const l = t === 'art' ? g.artistas : g.generos, k = l.indexOf(v);
       if (k >= 0) l.splice(k, 1); else if (t === 'art' || l.length < 4) l.push(v);
       if (t === 'gen') return void b.classList.toggle('on', l.includes(v));
-      el.querySelectorAll('.orbita button').forEach(x => x.classList.toggle('on', l.includes(x.dataset.v)));
-      $('#sel').innerHTML = elegidos();
-      return;
+      el.querySelectorAll('.rueda button, .hallados button').forEach(x => x.classList.toggle('on', l.includes(x.dataset.v)));
+      return void ($('#sel').innerHTML = elegidos());
     }
-    if (t === 'idi') { g.idioma = v; return pinto(); }
+    if (t === 'mas') { tanda++; el.querySelector('.rueda').innerHTML = rueda(); return fotos(); }
+    if (t === 'idi') { g.idioma = v; return el.querySelectorAll('.idiomas button').forEach(x => x.classList.toggle('on', x === b)); }
     if (t === 'sig' && paso < 2) { paso++; return pinto(); }
     D.gustos = g; guarda(); el.remove(); pinta();
   });

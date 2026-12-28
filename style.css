@@ -1,11 +1,11 @@
-:root{--bg:#081315;--s:#12262a;--s2:#1c363b;--tx:#f4fbfa;--mu:#94b3b3;--ac:#ffc857;--on:#081315;color-scheme:dark}
-:root[data-theme=light]{--bg:#f3faf9;--s:#e3f0ee;--s2:#d2e6e3;--tx:#0a2124;--mu:#48696b;--ac:#a85f00;--on:#fff;color-scheme:light}
+:root{--bg:#0c0a14;--s:#181524;--s2:#262236;--tx:#f8f6ff;--mu:#a7a1bd;--ac:#ff4d8d;--ac2:#7b5cff;--on:#fff;color-scheme:dark}
+:root[data-theme=light]{--bg:#faf8ff;--s:#efebfa;--s2:#e3ddf5;--tx:#161226;--mu:#625c7a;--ac:#d6246a;--ac2:#5a3be0;color-scheme:light}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
-body{background:var(--bg);color:var(--tx);font:15px/1.4 Figtree,system-ui,sans-serif;padding-bottom:190px}
+body{background:radial-gradient(120% 340px at 20% 0,color-mix(in srgb,var(--ac2) 45%,transparent),transparent) no-repeat var(--bg);color:var(--tx);font:15px/1.4 Figtree,system-ui,sans-serif;padding-bottom:190px}
 button,input{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 header{display:flex;align-items:center;gap:8px;padding:14px 16px 4px}header b{flex:1;font-size:18px;font-weight:800}
-header button,main button:not([class]):not([data-a=toca]):not([data-a=fav]):not([data-a=agrega]):not([data-a=quita]):not([data-a=estante]):not([data-g]),.chips button{background:var(--s2);border-radius:99px;padding:8px 14px;font-weight:600;font-size:13px}
+header button,.chips button,main>button,main p>button,.liga{background:var(--s2);border-radius:99px;padding:8px 14px;font-weight:600;font-size:13px}
 main{padding:8px 16px;max-width:900px;margin:auto}h1{font-size:26px;font-weight:800;margin:10px 0 14px}h2{font-size:20px;font-weight:800;margin:26px 0 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}p{color:var(--mu)}
 .atajos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .atajos button{display:flex;align-items:center;gap:8px;background:var(--s);border-radius:6px;overflow:hidden;text-align:left;height:56px}
@@ -31,19 +31,30 @@ nav a{flex:1;text-align:center;color:var(--mu);text-decoration:none;font-size:12
 #dock.full>*{flex-shrink:0}#dock.full [data-a=cerrar]{align-self:flex-start;font-size:28px}#dock.full #video{margin-top:6vh}#dock.full #ahora{font-size:19px;white-space:normal}
 #dock.full #play{background:var(--tx);color:var(--bg);border-radius:50%;padding:14px}
 #barra{width:100%;accent-color:var(--ac)}.tiempos{display:flex;justify-content:space-between;color:var(--mu);font-size:12px}#letra{white-space:pre-wrap;font:inherit;background:var(--s);border-radius:10px;padding:16px}
-#alta{position:fixed;inset:0;z-index:9;background:var(--bg);overflow-y:auto;padding:30px 20px}#alta>div{max-width:520px;margin:auto}#alta input{margin-top:16px}
-.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.chips button.on{background:var(--ac);color:var(--on)}
-#alta footer{display:flex;justify-content:space-between;margin-top:32px}
-/* Artistas girando alrededor de la pregunta */
-#alta{overflow-x:hidden}
-.escena{--s:min(100vw - 40px,420px);position:relative;width:var(--s);height:var(--s);margin:0 auto 12px;display:grid;place-items:center}
-.escena h1{width:44%;text-align:center;font-size:22px}
-.orbita button{position:absolute;left:50%;top:50%;width:80px;height:92px;margin:-46px 0 0 -40px;--r:calc(var(--s)/2 - 44px);animation:gira 45s linear infinite}
-.orbita span{display:block;animation:zoom 4s ease-in-out var(--d) infinite}
-.orbita i{display:grid;place-items:center;width:64px;height:64px;margin:auto;border-radius:50%;background:var(--s2) center/cover;font:800 24px Figtree,sans-serif;border:3px solid transparent}
-.orbita i[style*=url]{color:transparent}
-.orbita .on i{border-color:var(--ac);box-shadow:0 0 0 4px var(--bg),0 0 18px var(--ac)}
-.orbita small{color:var(--tx);font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.orbita .on small{color:var(--ac)}
+.disco{width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--ac),var(--ac2),var(--ac))}
+.pri,.tabs a.on{background:linear-gradient(100deg,var(--ac),var(--ac2))!important;color:#fff!important}
+.atajos button{background:color-mix(in srgb,var(--tx) 9%,transparent);border-radius:12px}.disco-card img{border-radius:18px}
+#dock:not(.full){background:linear-gradient(100deg,#4a1d55,#2a2266);color:#fff;border-radius:16px}#dock:not(.full) #ahora{color:#fff}
+/* Preguntas */
+#alta{position:fixed;inset:0;z-index:9;overflow:hidden auto;padding:18px 16px;background:radial-gradient(90% 60% at 50% 30%,color-mix(in srgb,var(--ac2) 35%,var(--bg)),var(--bg))}
+.paso{max-width:460px;margin:auto;animation:entra .35s ease-out}#alta h1{text-align:center}#alta p{text-align:center}
+.escena{--s:min(100vw - 32px,420px);position:relative;width:var(--s);height:var(--s);margin:14px auto}
+.escena h1{position:absolute;left:50%;top:50%;translate:-50% -50%;width:104px;margin:0;font-size:18px;line-height:1.2}
+.rueda button{position:absolute;left:calc(50% - 30px);top:calc(50% - 31px);width:60px;height:62px;--r:calc(var(--s)/2 - 31px);animation:gira 60s linear infinite}
+.rueda button[data-r="0"]{--r:calc(var(--s)/2 - 92px);animation-duration:40s;animation-direction:reverse}
+#alta i{display:grid;place-items:center;width:46px;height:46px;margin:auto;border-radius:50%;background:var(--s2) center/cover;font:800 18px Figtree,sans-serif;border:2px solid transparent}
+#alta i[style*=url]{color:transparent}#alta .on i{border-color:var(--ac);scale:1.15}
+#alta small{color:var(--tx);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#alta .on small{color:var(--ac);font-weight:700}
+.hallados{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0;min-height:220px;align-content:start}.hallados p{grid-column:1/-1}.hallados button{min-width:0}.hallados i{width:76px!important;height:76px!important}
+.liga{display:block;margin:auto}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.chips button.on{background:var(--ac);color:#fff}
+.generos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.generos button{height:78px;border-radius:16px;background:hsl(var(--h) 60% 38%);color:#fff;font-weight:800;text-align:left;padding:12px;animation:cae .45s calc(var(--i)*45ms) backwards}
+.generos .on,.idiomas .on{outline:3px solid var(--tx)}.generos .on::after{content:" ✓"}
+.idiomas{display:grid;gap:16px;margin-top:28px}.idiomas button{background:var(--s);border-radius:22px;padding:24px;font-size:22px;font-weight:800;animation:lado .5s calc(var(--i)*120ms) backwards}
+.barras{display:flex;justify-content:center;align-items:end;gap:5px;height:40px;margin-bottom:10px}.barras b{width:8px;height:40px;background:var(--ac);border-radius:4px;transform-origin:bottom;transform:scaleY(.3)}
+.idiomas .on b{animation:salto .8s ease-in-out infinite alternate}.idiomas .on b:nth-child(2n){animation-delay:-.5s}
+#alta footer{display:flex;justify-content:space-between;margin-top:26px}
 @keyframes gira{from{transform:rotate(var(--a)) translateY(calc(-1*var(--r))) rotate(calc(-1*var(--a)))}to{transform:rotate(calc(var(--a) + 360deg)) translateY(calc(-1*var(--r))) rotate(calc(-1*var(--a) - 360deg))}}
-@keyframes zoom{50%{transform:scale(1.18)}}
-@media (prefers-reduced-motion:reduce){.orbita button{animation-duration:45s;animation-play-state:paused}.orbita span{animation:none}}
+@keyframes entra{from{opacity:0;translate:40px 0}}@keyframes cae{from{opacity:0;scale:.4}}@keyframes lado{from{opacity:0;translate:-60px 0}}@keyframes salto{to{transform:scaleY(1)}}
+.ligero .rueda button{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){#alta *{animation-play-state:paused!important}.paso,.generos button,.idiomas button{animation:none}}
