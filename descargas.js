@@ -7,15 +7,29 @@ const boton = document.querySelector('#bajar');
 let sonandoId = null, urlActual = null;
 const anota = () => localStorage.setItem('descargas', JSON.stringify(bajadas));
 
+// En el APK la descarga la hace el teléfono; en el navegador sigue usando el servidor
+function pideAudio(id) {
+  if (!window.App?.baja) return fetch('/api/offline?v=' + id);
+  return new Promise((ok, mal) => {
+    window.bajada = (v, error) => {
+      if (v !== id) return;
+      if (error) return mal(new Error(error));
+      ok(fetch('/api/nativo?v=' + id));
+    };
+    App.baja(id);
+  });
+}
+
 async function descargar(c) {
   if (bajadas.some(x => x.id === c.id)) return alert('Ya está en tus descargas.');
   boton.disabled = true; boton.textContent = 'Descargando…';
   try {
-    const r = await fetch('/api/offline?v=' + c.id);
+    const r = await pideAudio(c.id);
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).e || r.status);
     const audio = await r.blob();
     if (!audio.size) throw new Error('archivo vacío');
     await (await caches.open(CAJA)).put('/offline/' + c.id, new Response(audio, { headers: { 'content-type': 'audio/mp4' } }));
+    window.App?.limpia?.(c.id);
     bajadas.unshift({ id: c.id, t: c.t, a: c.a }); anota();
     navigator.storage?.persist?.();
     alert('Lista. Está en el menú, en Descargas.');
