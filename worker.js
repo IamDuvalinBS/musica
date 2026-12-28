@@ -7,7 +7,7 @@ const texto = o => o?.simpleText || o?.runs?.map(r => r.text).join('') || '';
 function videos(o, salida = []) {
   if (!o || typeof o !== 'object') return salida;
   const v = o.videoRenderer;
-  if (v?.videoId && v.lengthText) salida.push({ id: v.videoId, t: texto(v.title), a: texto(v.ownerText).replace(/ - Topic$/, '') }); // sin duración = en vivo
+  if (v?.videoId && v.lengthText) salida.push({ id: v.videoId, t: texto(v.title), a: texto(v.ownerText).replace(/ - Topic$/, ''), f: v.channelThumbnailSupportedRenderers?.channelThumbnailWithLinkRenderer?.thumbnail?.thumbnails?.[0]?.url }); // sin duración = en vivo
   else for (const hijo of Object.values(o)) videos(hijo, salida);
   return salida;
 }
