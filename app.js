@@ -106,7 +106,7 @@ if (window.firebase) {
       const remoto = nube ? JSON.parse(nube.json) : null;
       if (!D.uid) D = junta(remoto, D); // primera vez: junta lo del teléfono con la nube
       else if (D.uid !== u.uid || (remoto && remoto.ts > (D.ts || 0))) D = remoto || { favs: [], listas: [], hist: [] };
-      D.uid = u.uid; doc = ref; local(); sube(); pinta();
+      D.uid = u.uid; doc = ref; if (D.gustos) $('#alta')?.remove(); local(); sube(); pinta();
     } catch (e) { console.error(e); alert('No pude sincronizar tu cuenta: ' + (e.code || e.message)); }
   });
 }
@@ -114,7 +114,7 @@ function junta(a, b) {
   if (!a) return b;
   const porId = (x, y) => [...x, ...y.filter(c => !x.some(d => d.id === c.id))];
   const listas = a.listas.map(l => ({ ...l, c: porId(l.c, b.listas.find(m => m.n === l.n)?.c || []) }));
-  return { favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
+  return { gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
 }
 function sube() {
   if (doc) return doc.set({ json: JSON.stringify(D) , ts: D.ts || Date.now() }).catch(e => console.error(e));
@@ -135,7 +135,7 @@ async function cuenta() {
 function filas(canciones, quitar) {
   vistas = canciones;
   if (!canciones.length) return '';
-  return `<div class="rejilla">` + canciones.map((c, i) => `<div class="fila"><img src="https://i.ytimg.com/vi/${esc(c.id)}/hqdefault.jpg" alt="">
+  return `<div class="rejilla">` + canciones.map((c, i) => `<div class="fila"><button class="por" data-a="toca" data-i="${i}" aria-label="Reproducir"><img src="${portada(c)}" alt=""></button>
     <button class="t" data-a="toca" data-i="${i}">${esc(c.t)}<small>${esc(c.a)}</small></button>
     <button data-a="fav" data-i="${i}" aria-label="Favorito">${D.favs.some(f => f.id === c.id) ? '♥' : '♡'}</button>
     <button data-a="${quitar ? 'quita' : 'agrega'}" data-i="${i}" aria-label="${quitar ? 'Quitar de la lista' : 'Agregar a una lista'}">${quitar ? '✕' : '＋'}</button></div>`).join('') + '</div>';
@@ -144,11 +144,12 @@ const masOidas = campo => Object.entries(D.hist.reduce((n, c) => (n[c[campo]] = 
   .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `<div class="fila"><span class="t">${esc(k)}</span>${v}</div>`).join('');
 
 function pinta() {
-  const p = location.hash.slice(1) || 'buscar';
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + p));
+  const p = location.hash.slice(1) || 'inicio';
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + (['listas', 'recap'].includes(p) ? 'favoritos' : p)));
   const vacio = t => `<p>${t}</p>`;
   let h = '';
-  if (p === 'favoritos') h = `<h1>Favoritos</h1>${filas(D.favs) || vacio('Toca ♡ en una canción para guardarla aquí.')}`;
+  if (p === 'inicio') h = inicio();
+  else if (p === 'favoritos') h = `<h1>Favoritos</h1>${filas(D.favs) || vacio('Toca ♡ en una canción para guardarla aquí.')}`;
   else if (p === 'listas') {
     const l = D.listas[abierta];
     h = l ? `<h1>${esc(l.n)}</h1><p><button data-a="volver">Volver</button> <button data-a="borra">Borrar lista</button></p><br>${filas(l.c, true) || vacio('Agrega canciones con ＋.')}`
@@ -156,6 +157,7 @@ function pinta() {
   } else if (p === 'recap') h = `<h1>Recap</h1>${D.hist.length ? `<p>Tus últimas ${D.hist.length} reproducciones.</p><h2>Canciones</h2>${masOidas('t')}<h2>Artistas</h2>${masOidas('a')}` : vacio('Escucha algo y vuelve.')}`;
   else if (p === 'radio') h = `<h1>Radio en vivo</h1>${RADIOS.map((r, i) => `<div class="fila"><button class="t" data-a="radio" data-i="${i}">${r[0]}</button></div>`).join('')}<button data-a="para">Detener radio</button>`;
   else h = `<h1>Buscar</h1><form data-f="buscar"><input name="v" type="search" placeholder="Canción o artista" required><button class="pri">Buscar</button></form><div id="res" style="display:block">${filas(resultados.length ? resultados : D.hist.filter((c, i, a) => a.findIndex(x => x.id === c.id) === i).slice(0, 10))}</div>`;
+  if (['favoritos', 'listas', 'recap'].includes(p)) h = `<div class="tabs">${[['favoritos', 'Me gusta'], ['listas', 'Listas'], ['recap', 'Recap']].map(([k, n]) => `<a href="#${k}" class="${k === p ? 'on' : ''}">${n}</a>`).join('')}</div>` + h;
   $('#view').innerHTML = h;
 }
 
@@ -179,7 +181,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const a = b.dataset.a, i = +b.dataset.i, c = vistas[i];
-  if (a === 'toca') return ['', '#buscar'].includes(location.hash) ? toca([c], 0) : toca(vistas, i);
+  if (a === 'toca') return location.hash === '#buscar' ? toca([c], 0) : toca(vistas, i);
   if (a === 'rep') { repite = !repite; return b.classList.toggle('on', repite); }
   if (a === 'gusta') {
     const x = cola[pos], k = D.favs.findIndex(f => f.id === x?.id);
@@ -188,6 +190,9 @@ document.addEventListener('click', async e => {
     guarda(); corazon(); return pinta();
   }
   if (a === 'cuenta') return cuenta();
+  if (a === 'estante') return toca(EST[b.dataset.k], i);
+  if (a === 'gustos') return preguntas();
+  if (a === 'cerrar') return $('#dock').classList.remove('full');
   if (a === 'sig') return salta(1);
   if (a === 'ant') return salta(-1);
   if (a === 'azar') { azar = !azar; return b.classList.toggle('on', azar); }
@@ -230,3 +235,7 @@ document.addEventListener('click', async e => {
 try { document.documentElement.dataset.theme = localStorage.getItem('tema') || ''; } catch {}
 addEventListener('hashchange', () => { abierta = null; pinta(); });
 pinta();
+if (!D.gustos) preguntas();
+
+// Tocar la barra pequeña abre el reproductor completo
+$('#ahora').addEventListener('click', () => $('#dock').classList.add('full'));

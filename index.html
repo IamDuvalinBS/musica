@@ -2,13 +2,14 @@
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mambo Music</title><link rel="icon" href="logo.jpg"><meta name="theme-color" content="#07252b">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header><i class="disco"></i><b>Mambo Music</b><button data-a="cuenta" id="cuenta">Entrar con Google</button><button data-a="tema">Tema</button></header>
-<nav aria-label="Navegación"><a href="#buscar">Buscar</a><a href="#favoritos">Favoritos</a><a href="#listas">Listas</a><a href="#recap">Recap</a><a href="#radio">Radio</a></nav>
+<nav aria-label="Navegación"><a href="#inicio"><i>⌂</i>Inicio</a><a href="#buscar"><i>⌕</i>Buscar</a><a href="#favoritos"><i>♫</i>Tu biblioteca</a><a href="#radio"><i>◉</i>Radio</a></nav>
 <main id="view"></main>
 <aside id="dock" hidden>
+  <button data-a="cerrar" aria-label="Minimizar reproductor">⌄</button>
   <div id="video"><div id="yt"></div></div>
   <div class="info"><p id="ahora" role="status"></p><button data-a="gusta" id="gusta" aria-label="Favorito">♡</button></div>
   <input id="barra" type="range" min="0" max="100" value="0" aria-label="Avance">
@@ -21,6 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="inicio.js"></script>
 <script src="app.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body></html>
