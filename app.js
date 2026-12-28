@@ -57,13 +57,16 @@ function siguiente(d) {
   return libres[Math.floor(Math.random() * libres.length)];
 }
 function cruzar() {
-  if (cruce || !otro?.listo || repite || (!azar && pos >= cola.length - 1)) return;
-  const i = siguiente(1), viejo = yt, dura = Math.max(A.fundido, 1) * 1000, inicio = Date.now();
+  if (cruce || enLocal || !otro?.listo || bajadas.some(x => x.id === cola[pos + 1]?.id) || repite || (!azar && pos >= cola.length - 1)) return;
+  const i = siguiente(1), viejo = yt, dura = Math.max(A.fundido, 1) * 1000, pedido = Date.now();
+  let inicio = 0;
   yt = otro; otro = viejo;
   yt.setVolume(A.fundido ? 0 : A.volumen); yt.loadVideoById(cola[i].id);
   yt.getIframe().classList.remove('espera'); viejo.getIframe().classList.add('espera');
   toca(cola, i, true);
   cruce = setInterval(() => {
+    if (!inicio && (yt.getPlayerState() === 1 || Date.now() - pedido > 6000)) inicio = Date.now();
+    if (!inicio) return;
     const k = Math.min(1, (Date.now() - inicio) / dura);
     if (A.fundido) { yt.setVolume(A.volumen * k); viejo.setVolume(A.volumen * (1 - k)); }
     if (k === 1) finCruce();
@@ -77,7 +80,9 @@ function toca(lista, i, mezclando) {
   const c = cola[pos];
   $('#dock').hidden = false; $('#video').hidden = false; $('#letra').hidden = true;
   $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
-  if (!mezclando) { if (listo) { yt.setVolume(A.volumen); yt.loadVideoById(c.id); } else pendiente = c.id; }
+  enLocal = bajadas.some(x => x.id === c.id);
+  if (enLocal) { finCruce(); pendiente = null; if (listo) yt.pauseVideo(); suena(c.id); }
+  else { audioLocal.pause(); if (!mezclando) { if (listo) { yt.setVolume(A.volumen); yt.loadVideoById(c.id); } else pendiente = c.id; } }
   preparaRelevo();
   D.hist = [c, ...D.hist].slice(0, 200); guarda();
   corazon(); estado(true);
@@ -101,7 +106,11 @@ async function rellena() {
 
 const PLAY = 'M8 5v14l11-7z', PAUSA = 'M6 5h4v14H6zm8 0h4v14h-4z';
 function estado(sonando) {
-  if (sonando) audioLocal.pause();
+  if (sonando && !enLocal) audioLocal.pause();
+  if (navigator.mediaSession && cola[pos]) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: cola[pos].t, artist: cola[pos].a, artwork: [{ src: portada(cola[pos]), sizes: '320x180' }] });
+    navigator.mediaSession.playbackState = sonando ? 'playing' : 'paused';
+  }
   $('#play path')?.setAttribute('d', sonando ? PAUSA : PLAY);
   const c = cola[pos];
   if (c) window.App?.estado(c.t, c.a, sonando); // notificación de la app Android
@@ -110,37 +119,38 @@ const corazon = () => { $('#gusta').textContent = D.favs.some(f => f.id === cola
 const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let antesT = Date.now(), sinGuardar = 0;
 function recuerda() {
-  const s = yt?.getPlayerState?.();
+  const s = P()?.getPlayerState?.();
   if (!cola.length || (s !== 1 && s !== 2)) return;
   const i = Math.max(0, pos - 10);
-  try { localStorage.setItem('ultima', JSON.stringify({ cola: cola.slice(i, i + 50), pos: pos - i, t: yt.getCurrentTime(), d: yt.getDuration() })); } catch {}
+  try { localStorage.setItem('ultima', JSON.stringify({ cola: cola.slice(i, i + 50), pos: pos - i, t: P().getCurrentTime(), d: P().getDuration() })); } catch {}
 }
 addEventListener('pagehide', () => { recuerda(); local(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { recuerda(); local(); } });
 setInterval(() => {
   const ahora = Date.now(), paso = Math.min(60, (ahora - antesT) / 1000); antesT = ahora;
-  if (!listo || !cola.length) return;
-  const s = yt.getPlayerState?.();
+  if (!(listo || enLocal) || !cola.length) return;
+  preparaRelevo();
+  const s = P().getPlayerState?.();
   if (s === 1) {
     D.seg ||= {}; D.seg[lunes()] = (D.seg[lunes()] || 0) + paso;
     if ((sinGuardar += paso) >= 30) { sinGuardar = 0; guarda(); }
   }
-  $('#tapa').style.backgroundImage = s === 1 && yt.getCurrentTime() > 3 ? '' : `url(${portada(cola[pos])})`;
+  $('#tapa').style.backgroundImage = !enLocal && s === 1 && yt.getCurrentTime() > 3 ? '' : `url(${portada(cola[pos])})`;
   if (s !== 1 && s !== 2) return;
   recuerda();
-  const t = yt.getCurrentTime?.() || 0, d = yt.getDuration?.() || 0;
+  const t = P().getCurrentTime?.() || 0, d = P().getDuration?.() || 0;
   $('#barra').max = d || 100; $('#barra').value = t;
   if (!contada && t > 30) { contada = true; cuentaEscucha(cola[pos]); }
-  if (conMezcla() && d > 30 && d - t <= Math.max(A.fundido, 0.8)) cruzar();
+  if (conMezcla() && d > 30 && d - t <= Math.max(A.fundido, 0.8) + 1.5) cruzar();
   $('#t1').textContent = reloj(t); $('#t2').textContent = reloj(d);
 }, 500);
-document.addEventListener('input', e => { if (e.target.id === 'barra' && listo) yt.seekTo(+e.target.value, true); });
+document.addEventListener('input', e => { if (e.target.id === 'barra' && (listo || enLocal)) P().seekTo(+e.target.value, true); });
 
 // Botones de la notificación y de los audífonos
 window.mando = x => {
   if (x === 'sig') return salta(1);
   if (x === 'ant') return salta(-1);
-  if (listo) x === 'play' ? yt.playVideo() : yt.pauseVideo();
+  if (listo || enLocal) x === 'play' ? P().playVideo() : P().pauseVideo();
 };
 let saltos = 0, ultimo = 0;
 async function salta(d) {
@@ -210,6 +220,7 @@ function pinta() {
   const vacio = t => `<p>${t}</p>`;
   let h = '';
   if (p === 'inicio') h = inicio();
+  else if (p.startsWith('album-')) h = album(p.slice(6));
   else if (p === 'ajustes') h = ajustes();
   else if (p === 'descargas') h = descargas();
   else if (p === 'estadisticas') h = estadisticas();
@@ -263,7 +274,7 @@ document.addEventListener('click', async e => {
   if (a === 'ant') return salta(-1);
   if (a === 'azar') { azar = !azar; return b.classList.toggle('on', azar); }
   if (a === 'video' && !$('#dock').classList.contains('full')) return $('#dock').classList.add('full');
-  if (a === 'pausa' || a === 'video') { if (listo) yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo(); return; }
+  if (a === 'pausa' || a === 'video') { if (listo || enLocal) P().getPlayerState() === 1 ? P().pauseVideo() : P().playVideo(); return; }
   if (a === 'tema') { const d = document.documentElement.dataset; d.theme = d.theme === 'light' ? '' : 'light'; try { localStorage.setItem('tema', d.theme); } catch {} return; }
   if (a === 'letra') {
     const s = cola[pos], el = $('#letra');

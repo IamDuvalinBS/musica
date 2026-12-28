@@ -68,7 +68,7 @@ function canales(o, salida = []) {
 }
 
 // Consigue el enlace del audio de un video: primero como ANDROID y, si no, como WEB
-async function audioDe(id) {
+async function audioDe(id, baja) {
   const clientes = [
     { clientName: 'ANDROID_VR', clientVersion: '1.65.10', deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L', hl: 'es', gl: 'MX' },
     { clientName: 'ANDROID', clientVersion: '19.44.38', androidSdkVersion: 34, hl: 'es', gl: 'MX' },
@@ -84,8 +84,8 @@ async function audioDe(id) {
     if (!r.ok) { fallos.push(`${client.clientName}: http ${r.status}`); continue; }
     const j = await r.json();
     const fmt = (j.streamingData?.adaptiveFormats || [])
-      .filter(f => f.url && f.mimeType.startsWith('audio/mp4'))
-      .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+      .filter(f => f.url && f.mimeType.startsWith('audio/mp4') && (!f.audioTrack || f.audioTrack.audioIsDefault))
+      .sort((a, b) => ((b.bitrate || 0) - (a.bitrate || 0)) * (baja ? -1 : 1))[0];
     if (fmt) return fmt.url;
     const p = j.playabilityStatus || {};
     fallos.push(`${client.clientName}: ${p.status || '?'} ${p.reason || 'sin enlace de audio'}`);
@@ -101,7 +101,7 @@ export default {
       if (!/^[\w-]{11}$/.test(id)) return json({ e: 'id inválido' }, 400);
       try {
         const rango = req.headers.get('range');
-        const resp = await fetch(await audioDe(id), {
+        const resp = await fetch(await audioDe(id, url.searchParams.get('q') === 'baja'), {
           headers: { range: rango || 'bytes=0-', 'user-agent': 'com.google.android.youtube/19.44.38 (Linux; U; Android 14) gzip' }
         });
         if (!resp.ok) return json({ e: 'cdn ' + resp.status }, 502);
@@ -124,6 +124,14 @@ export default {
         .then(r => r.json()).then(d => d.data.map(a => ({ n: a.name, f: a.picture_medium }))).catch(() => []);
       if (!l.length) l = canales(await porApi(n, 'EgIQAg==').catch(() => null)).slice(0, 12);
       return json(l, 200, l.length ? 86400 : 0);
+    }
+    if (url.pathname === '/api/albumes') {
+      const d = await deezer('search/album?limit=6&q=' + encodeURIComponent((url.searchParams.get('q') || '').slice(0, 60)));
+      return json(d.map(x => ({ id: x.id, t: x.title, a: x.artist.name, f: x.cover_medium })), 200, d.length ? 86400 : 0);
+    }
+    if (url.pathname === '/api/album') {
+      const id = +url.searchParams.get('id') || 0;
+      return json((await deezer(`album/${id}/tracks?limit=20`)).map(cancion));
     }
     if (url.pathname === '/api/populares') {
       const l = (await deezer('chart/0/tracks?limit=10')).map(cancion);

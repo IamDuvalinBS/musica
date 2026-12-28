@@ -9,7 +9,7 @@ const anota = () => localStorage.setItem('descargas', JSON.stringify(bajadas));
 
 // En el APK la descarga la hace el teléfono; en el navegador sigue usando el servidor
 function pideAudio(id) {
-  if (!window.App?.baja) return fetch('/api/offline?v=' + id);
+  if (!window.App?.baja) return fetch('/api/offline?v=' + id + (A.ahorro ? '&q=baja' : ''));
   return new Promise((ok, mal) => {
     window.bajada = (v, error) => {
       if (v !== id) return;
@@ -38,20 +38,28 @@ async function descargar(c) {
   finally { boton.disabled = false; boton.textContent = 'Descargar'; }
 }
 
+let enLocal = false;
+const LOC = {
+  playVideo: () => audioLocal.play(), pauseVideo: () => audioLocal.pause(),
+  getPlayerState: () => audioLocal.paused ? 2 : 1,
+  getCurrentTime: () => audioLocal.currentTime, getDuration: () => audioLocal.duration || 0,
+  seekTo: t => audioLocal.currentTime = t
+};
+const P = () => enLocal ? LOC : yt;
 async function suena(id) {
   const r = await (await caches.open(CAJA)).match('/offline/' + id);
-  if (!r) return alert('Ese audio ya no está guardado. Bórralo y descárgalo otra vez.');
+  if (cola[pos]?.id !== id) return;
+  if (!r) { bajadas = bajadas.filter(x => x.id !== id); anota(); return toca(cola, pos); }
   if (urlActual) URL.revokeObjectURL(urlActual);
   urlActual = URL.createObjectURL(await r.blob());
-  sonandoId = id; audioLocal.src = urlActual; audioLocal.hidden = false;
-  if (listo) yt.pauseVideo();
-  audioLocal.play();
+  audioLocal.src = urlActual; audioLocal.volume = A.volumen / 100;
+  audioLocal.play().catch(() => estado(false));
 }
-
-audioLocal.addEventListener('ended', () => {
-  const i = bajadas.findIndex(x => x.id === sonandoId);
-  if (bajadas[i + 1]) suena(bajadas[i + 1].id);
-});
+audioLocal.addEventListener('play', () => enLocal && estado(true));
+audioLocal.addEventListener('pause', () => enLocal && estado(false));
+audioLocal.addEventListener('ended', () => repite ? audioLocal.play() : salta(1));
+if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => mando('play'), pause: () => mando('pausa'), previoustrack: () => mando('ant'), nexttrack: () => mando('sig'), seekto: e => P().seekTo(e.seekTime) }))
+  navigator.mediaSession.setActionHandler(k, f);
 
 function descargas() {
   return '<h1>Descargas</h1>' + (bajadas.map(c => `<div class="fila"><button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button><button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`).join('') || '<p>Aún no has descargado nada.</p>');
@@ -62,7 +70,7 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const { d, id } = b.dataset;
   if (d === 'bajar') return cola[pos] && descargar(cola[pos]);
-  if (d === 'suena') return suena(id);
+  if (d === 'suena') return toca(bajadas, bajadas.findIndex(x => x.id === id));
   if (!confirm('¿Borrar esta descarga?')) return;
   await (await caches.open(CAJA)).delete('/offline/' + id);
   bajadas = bajadas.filter(x => x.id !== id); anota(); pinta();

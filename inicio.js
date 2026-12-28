@@ -1,6 +1,6 @@
 // Inicio estilo Spotify + preguntas de gustos
 const EST = {}, memo = new Map();
-const GENEROS = ['Corridos tumbados', 'Regional mexicano', 'Reggaetón', 'Pop', 'Bachata', 'Banda', 'Rap', 'Rock', 'Cumbia', 'Electrónica', 'Baladas', 'Salsa'];
+const GENEROS = ['Corridos tumbados', 'Regional mexicano', 'Reggaetón', 'Pop', 'Bachata', 'Banda', 'Rap', 'Rock', 'Cumbia', 'Electrónica', 'Baladas', 'Salsa', 'Trap', 'Trap latino', 'Drill', 'R&B', 'Indie', 'Metal', 'K-pop', 'Dembow', 'Merengue', 'Norteño', 'Sierreño', 'Mariachi', 'Phonk', 'House', 'Jazz', 'Lo-fi'];
 const trae = url => memo.get(url) || memo.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject()).catch(() => (memo.delete(url), []))).get(url);
 const busca = q => trae('/api/buscar?v=2&q=' + encodeURIComponent(q));
 // Convierte las canciones de Deezer en videos para reproducir, de 4 en 4
@@ -24,8 +24,15 @@ function inicio() {
   const veces = D.hist.reduce((n, c) => (n[c.id] = (n[c.id] || 0) + 1, n), {});
   const top = EST.top = sinRepetir([...D.hist].sort((a, b) => veces[b.id] - veces[a.id])).slice(0, 10);
   // Artistas de lo último que sonó; si no hay historial, los que elegiste
-  const base = [...new Set([...rec.map(c => c.a), ...g.artistas])].slice(0, 3);
+  const base = [...new Set([...g.artistas.slice(0, 2), ...rec.map(c => c.a)])].slice(0, 3);
+  const mios = async () => (await Promise.all(g.artistas.slice(0, 8).map(async a => (await busca(a)).slice(0, 3)))).flat();
+  if (g.artistas.length && !A.ahorro) Promise.all(g.artistas.slice(0, 6).map(a => trae('/api/albumes?q=' + encodeURIComponent(a)).then(l => l.filter(x => plano(x.a) === plano(a)).slice(0, 2)))).then(l => {
+    const el = $('#albumes');
+    if (el) el.innerHTML = l.flat().map(x => `<a class="disco-card" href="#album-${x.id}" data-t="${esc(x.t)}" data-f="${esc(x.f)}"><img src="${esc(x.f)}" alt="" loading="lazy"><b>${esc(x.t)}</b><small>${esc(x.a)}</small></a>`).join('');
+  });
   const filasInicio = [
+    g.artistas.length && ['De tus artistas', mios],
+    ...g.generos.slice(0, 2).map(x => [x, () => busca(`${x} ${g.idioma || ''}`)]),
     rec[0] && [`Porque escuchaste ${rec[0].t}`, () => trae('/api/mix?f=2&v=' + rec[0].id)],
     ...base.map(a => [`Parecido a ${a}`, () => reales('/api/similares?a=' + encodeURIComponent(a))]),
     ['Popular ahora', () => reales('/api/populares')]
@@ -40,6 +47,7 @@ function inicio() {
   return `<h1>${h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}</h1>
     <div class="atajos">${rec.map((c, i) => `<button data-a="estante" data-k="rec" data-i="${i}"><img src="${portada(c)}" alt="" decoding="async"><span>${esc(c.t)}</span></button>`).join('')}</div>
     ${top.length > 2 ? `<section><h2>Lo que más escuchas</h2><div class="riel">${tarjetas('top', top)}</div></section>` : ''}
+    ${g.artistas.length && !A.ahorro ? '<section><h2>Álbumes para ti</h2><div class="riel" id="albumes"></div></section>' : ''}
     ${filasInicio.map(([t], n) => `<section><h2>${esc(t)}</h2><div class="riel" id="est${n}"><p>Cargando…</p></div></section>`).join('')}
     <button data-a="gustos">Cambiar mis gustos</button>`;
 }
@@ -47,6 +55,16 @@ function inicio() {
 const ARTISTAS = ['Junior H', 'Peso Pluma', 'Fuerza Regida', 'Bad Bunny', 'Karol G', 'Natanael Cano', 'Shakira', 'Taylor Swift', 'Carín León', 'Grupo Frontera', 'Feid', 'Rauw Alejandro', 'Tito Double P', 'Luis Miguel', 'Christian Nodal', 'Romeo Santos', 'The Weeknd', 'Billie Eilish', 'Santa Fe Klan', 'Ángeles Azules', 'Julión Álvarez', 'Daddy Yankee', 'Myke Towers', 'Dua Lipa', 'Eminem', 'Maná', 'Soda Stereo', 'Juan Gabriel', 'Selena', 'Banda MS', 'Neton Vega', 'Xavi', 'Young Miko', 'Kenia Os'];
 const artistas = q => trae('/api/artistas?v=3&q=' + encodeURIComponent(q));
 const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+
+let disco = {};
+document.addEventListener('click', e => { const a = e.target.closest('a[data-f]'); if (a) disco = { ...a.dataset }; });
+function album(id) {
+  reales('/api/album?id=' + id).then(l => {
+    if (location.hash !== '#album-' + id) return;
+    $('#res').innerHTML = filas(l) || '<p>No pude cargar este álbum.</p>';
+  });
+  return `<div style="text-align:center">${disco.f ? `<img src="${esc(disco.f)}" alt="" style="width:200px;border-radius:18px">` : ''}<h1>${esc(disco.t || 'Álbum')}</h1></div><div id="res"><p>Cargando…</p></div>`;
+}
 
 function preguntas() {
   if ($('#alta')) return;
@@ -102,7 +120,17 @@ function preguntas() {
     if (t === 'art' || t === 'gen') {
       const l = t === 'art' ? g.artistas : g.generos, k = l.indexOf(v);
       if (k >= 0) l.splice(k, 1); else if (t === 'art' || l.length < 4) l.push(v);
-      if (t === 'gen') return void b.classList.toggle('on', l.includes(v));
+      if (t === 'gen') {
+        const on = l.includes(v), caja = b.parentElement, era = b.classList.contains('on');
+        b.classList.toggle('on', on);
+        if (!on || era || el.className === 'ligero' || caja.classList.contains('zoom')) return;
+        caja.style.transformOrigin = `${b.offsetLeft + b.offsetWidth / 2}px ${b.offsetTop + b.offsetHeight / 2}px`;
+        caja.classList.add('zoom');
+        // efecto Mandela: en pleno zoom los demás cambian de lugar
+        setTimeout(() => caja.querySelectorAll('button:not(.on)').forEach(x => x.style.order = Math.random() * 20 - 10 | 0), 450);
+        setTimeout(() => caja.classList.remove('zoom'), 800);
+        return;
+      }
       el.querySelectorAll('.rueda button, .hallados button').forEach(x => x.classList.toggle('on', l.includes(x.dataset.v)));
       return void ($('#sel').innerHTML = elegidos());
     }

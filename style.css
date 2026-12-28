@@ -107,3 +107,12 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 .foto{display:grid;place-items:center;border-radius:50%;background:var(--s2) center/cover;font:800 40px Figtree,sans-serif}
 #sinred{margin:8px 16px;padding:10px 14px;border-radius:12px;background:var(--s2);color:var(--tx);font-size:13px}
 @media (prefers-reduced-motion:reduce){.reloj path{animation:none}}
+
+.generos{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;position:relative;transition:transform .5s ease}
+.generos.zoom{transform:scale(1.8)}
+.generos button{height:auto;border-radius:99px;padding:12px 16px;text-align:center;animation:flota 3s calc(var(--i)*-370ms) ease-in-out infinite alternate}
+@keyframes flota{to{translate:0 -8px}}
+.ligero .generos button,.ahorro .generos button{animation:none}
+.ahorro #video{overflow:hidden}.ahorro #dock.full #video iframe{width:50%!important;height:50%!important;transform:scale(2);transform-origin:0 0}
+a.disco-card{color:inherit;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.generos,.generos button{animation:none;transition:none}}

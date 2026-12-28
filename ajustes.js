@@ -30,6 +30,6 @@ document.addEventListener('input', e => {
   A[k] = t.type === 'checkbox' ? t.checked : ['azar', 'wifi', 'datos'].includes(k) ? t.value : +t.value;
   try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
   if (k === 'fundido') $('#seg').textContent = A.fundido;
-  if (k === 'volumen') yt?.setVolume?.(A.volumen);
-  calidad();
+  if (k === 'volumen') { yt?.setVolume?.(A.volumen); audioLocal.volume = A.volumen / 100; }
+  calidad(); preparaRelevo();
 });
