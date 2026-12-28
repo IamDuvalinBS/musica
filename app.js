@@ -4,7 +4,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const RADIOS = [['Capital London', 'https://media-ssl.musicradio.com/CapitalMP3'], ['Top Hits', 'https://cdn.onlyhitsradio.net/tophits'], ['bigFM', 'https://stream.bigfm.de/deutschland/mp3-128/'], ['KissFM 104.5', 'https://ice-11.spilarinn.is/kissfm']];
 let D = { favs: [], listas: [], hist: [] };
 try { Object.assign(D, JSON.parse(localStorage.getItem('musica')) || {}); } catch {}
-const guarda = () => { try { localStorage.setItem('musica', JSON.stringify(D)); } catch {} };
+const local = () => { try { localStorage.setItem('musica', JSON.stringify(D)); } catch {} };
+const guarda = () => { D.ts = Date.now(); local(); clearTimeout(espera); espera = setTimeout(sube, 3000); };
+let espera, usuario = null, doc = null;
 let repite = false, pidiendo = false, vistas = [], cola = [], pos = 0, azar = false, resultados = [], yt = null, listo = false, pendiente = null, abierta = null;
 
 // ───── Misma canción resubida (letra, fondo, video oficial...) ─────
@@ -90,6 +92,45 @@ async function salta(d) {
   toca(cola, i);
 }
 
+// ───── Cuenta de Google (Firebase): favoritos, listas e historial en la nube ─────
+if (window.firebase) {
+  firebase.initializeApp({ apiKey: 'AIzaSyAcS58AJUF-S3R2duqd8PycGFHWwjZYLng', authDomain: 'maxi-bot-b7dfc.firebaseapp.com', projectId: 'maxi-bot-b7dfc', appId: '1:245481846097:web:32c840fe292fc3dbb34f70' });
+  firebase.auth().onAuthStateChanged(async u => {
+    usuario = u; doc = null;
+    $('#cuenta').textContent = u ? 'Salir' : 'Entrar con Google';
+    if (!u) return;
+    try {
+      const ref = firebase.firestore().collection('musica').doc(u.uid);
+      const nube = (await ref.get({ source: 'server' })).data();
+      if (usuario !== u) return;
+      const remoto = nube ? JSON.parse(nube.json) : null;
+      if (!D.uid) D = junta(remoto, D); // primera vez: junta lo del teléfono con la nube
+      else if (D.uid !== u.uid || (remoto && remoto.ts > (D.ts || 0))) D = remoto || { favs: [], listas: [], hist: [] };
+      D.uid = u.uid; doc = ref; local(); sube(); pinta();
+    } catch (e) { console.error(e); alert('No pude sincronizar tu cuenta: ' + (e.code || e.message)); }
+  });
+}
+function junta(a, b) {
+  if (!a) return b;
+  const porId = (x, y) => [...x, ...y.filter(c => !x.some(d => d.id === c.id))];
+  const listas = a.listas.map(l => ({ ...l, c: porId(l.c, b.listas.find(m => m.n === l.n)?.c || []) }));
+  return { favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
+}
+function sube() {
+  if (doc) return doc.set({ json: JSON.stringify(D) , ts: D.ts || Date.now() }).catch(e => console.error(e));
+}
+async function cuenta() {
+  if (!window.firebase) return alert('Sin conexión con Google.');
+  if (usuario) {
+    sube(); // sin internet queda pendiente; no bloquea el cierre
+    await firebase.auth().signOut();
+    D = { favs: [], listas: [], hist: [] }; local(); return pinta();
+  }
+  if (window.App?.google) return window.App.google(); // en la app Android
+  try { await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+  catch (e) { alert('No se pudo entrar: ' + e.code); }
+}
+
 // ───── Vistas ─────
 function filas(canciones, quitar) {
   vistas = canciones;
@@ -146,6 +187,7 @@ document.addEventListener('click', async e => {
     k < 0 ? D.favs.push(x) : D.favs.splice(k, 1);
     guarda(); corazon(); return pinta();
   }
+  if (a === 'cuenta') return cuenta();
   if (a === 'sig') return salta(1);
   if (a === 'ant') return salta(-1);
   if (a === 'azar') { azar = !azar; return b.classList.toggle('on', azar); }
