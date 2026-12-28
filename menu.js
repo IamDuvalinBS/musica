@@ -22,12 +22,20 @@ function resumen(s) {
   return `<div class="estrella"><small>Tu artista más escuchado</small><strong>${esc(artista)}</strong><small>${veces} ${veces === 1 ? 'reproducción' : 'reproducciones'}</small></div>
     <ol class="top">${songs.slice(0, 5).map(([id, c]) => `<li><img src="${portada({ id })}" alt=""><div><b>${esc(c.t)}</b><small>${esc(c.a)}, ${c.n} ${c.n === 1 ? 'vez' : 'veces'}</small></div></li>`).join('')}</ol>`;
 }
+function rango(k) {
+  const a = new Date(k + 'T12:00'), b = new Date(a); b.setDate(a.getDate() + 6);
+  const f = d => d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `Del ${f(a)} al ${f(b)}`;
+}
+const minutos = s => Math.floor(s / 60).toLocaleString('es-MX');
 function estadisticas() {
-  const fecha = k => new Date(k + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
-  const ahora = D.semanas?.[lunes()];
-  const antes = Object.keys(D.semanas || {}).filter(k => k !== lunes()).sort().reverse();
-  return `<h1>Estadísticas</h1><h2>Esta semana</h2>${ahora ? resumen(ahora) : '<p>Escucha una canción al menos 30 segundos para empezar.</p>'}
-    ${antes.length ? '<h2>Semanas pasadas</h2>' + antes.map(k => `<details><summary>Semana del ${fecha(k)}</summary>${resumen(D.semanas[k])}</details>`).join('') : ''}`;
+  const hoy = lunes(), semanas = D.semanas || {}, seg = D.seg || {};
+  const todas = [...new Set([hoy, ...Object.keys(semanas), ...Object.keys(seg)])].sort().reverse();
+  const una = k => `<p>${minutos(seg[k] || 0)} minutos</p>${semanas[k] ? resumen(semanas[k]) : '<p>Escucha una canción al menos 30 segundos para ver tu top.</p>'}`;
+  return `<h1>Estadísticas</h1>
+    <div class="estrella total"><small>Minutos de reproducción totales</small><strong>${minutos(Object.values(seg).reduce((a, b) => a + b, 0))}</strong></div>
+    <h2>${rango(hoy)}</h2>${una(hoy)}
+    ${todas.slice(1).map(k => `<details><summary>${rango(k)}</summary>${una(k)}</details>`).join('')}`;
 }
 function perfil(u) {
   const foto = u?.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc((u?.displayName || 'M')[0]);
@@ -37,9 +45,9 @@ function perfil(u) {
 function deslizar() {
   document.querySelectorAll('.disco-card b, .disco-card small, .atajos span, .fila .t b, .top b, #ahora b, h2').forEach(el => {
     if (el.querySelector('.corre') || el.scrollWidth <= el.clientWidth + 2) return;
-    el.innerHTML = `<span class="corre">${el.innerHTML}</span>`;
-    const x = el.firstChild.offsetWidth - el.clientWidth;
-    el.firstChild.style.cssText = `--x:-${x}px;animation-duration:${Math.max(6, x / 18)}s`;
+    const texto = el.innerHTML;
+    el.innerHTML = `<i class="corre"><i>${texto}</i><i>${texto}</i></i>`;
+    el.firstChild.style.animationDuration = `${Math.max(7, el.firstChild.offsetWidth / 80)}s`;
   });
 }
 let turno;

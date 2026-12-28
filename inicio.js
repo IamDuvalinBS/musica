@@ -14,14 +14,15 @@ async function reales(url) {
   }
   return salida.filter(Boolean);
 }
-const portada = c => `https://i.ytimg.com/vi/${esc(c.id)}/${A.ahorro ? 'default' : 'mqdefault'}.jpg`;
+const portada = c => `https://i.ytimg.com/vi/${esc(c.id)}/${{ baja: 'default', alta: 'hqdefault' }[A.nivel] || 'mqdefault'}.jpg`;
 const sinRepetir = l => l.filter((c, i) => l.findIndex(x => x.id === c.id) === i);
 const tarjetas = (k, l) => l.map((c, i) => `<button class="disco-card" data-a="estante" data-k="${k}" data-i="${i}"><img src="${portada(c)}" alt="" loading="lazy"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button>`).join('');
 
 function inicio() {
   const g = D.gustos || { artistas: [], generos: [] }, h = new Date().getHours();
   const rec = EST.rec = sinRepetir(D.hist).slice(0, 6);
-  const top = EST.top = sinRepetir([...D.hist].sort((a, b) => D.hist.filter(x => x.id === b.id).length - D.hist.filter(x => x.id === a.id).length)).slice(0, 10);
+  const veces = D.hist.reduce((n, c) => (n[c.id] = (n[c.id] || 0) + 1, n), {});
+  const top = EST.top = sinRepetir([...D.hist].sort((a, b) => veces[b.id] - veces[a.id])).slice(0, 10);
   // Artistas de lo último que sonó; si no hay historial, los que elegiste
   const base = [...new Set([...rec.map(c => c.a), ...g.artistas])].slice(0, 3);
   const filasInicio = [
@@ -37,7 +38,7 @@ function inicio() {
     el.innerHTML = tarjetas('e' + n, EST['e' + n]);
   }));
   return `<h1>${h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}</h1>
-    <div class="atajos">${rec.map((c, i) => `<button data-a="estante" data-k="rec" data-i="${i}"><img src="${portada(c)}" alt=""><span>${esc(c.t)}</span></button>`).join('')}</div>
+    <div class="atajos">${rec.map((c, i) => `<button data-a="estante" data-k="rec" data-i="${i}"><img src="${portada(c)}" alt="" decoding="async"><span>${esc(c.t)}</span></button>`).join('')}</div>
     ${top.length > 2 ? `<section><h2>Lo que más escuchas</h2><div class="riel">${tarjetas('top', top)}</div></section>` : ''}
     ${filasInicio.map(([t], n) => `<section><h2>${esc(t)}</h2><div class="riel" id="est${n}"><p>Cargando…</p></div></section>`).join('')}
     <button data-a="gustos">Cambiar mis gustos</button>`;

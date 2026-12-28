@@ -38,7 +38,7 @@ const crea = (id, listoYa) => new YT.Player(id, { playerVars: { playsinline: 1, 
   onError: e => { if (e.target === yt) salta(1); }
 } });
 window.onYouTubeIframeAPIReady = () => {
-  yt = crea('yt', () => { listo = true; yt.setVolume(A.volumen); if (pendiente) yt.loadVideoById(pendiente); });
+  yt = crea('yt', () => { listo = true; yt.setVolume(A.volumen); if (pendiente) yt.loadVideoById(pendiente); else if (previa && cola.length) yt.cueVideoById(cola[pos].id, previa.t); });
 };
 const conMezcla = () => !A.ahorro && (A.fundido > 0 || A.seguido);
 function preparaRelevo() {
@@ -104,8 +104,26 @@ function estado(sonando) {
 }
 const corazon = () => { $('#gusta').textContent = D.favs.some(f => f.id === cola[pos]?.id) ? '♥' : '♡'; };
 const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let antesT = Date.now(), sinGuardar = 0;
+function recuerda() {
+  const s = yt?.getPlayerState?.();
+  if (!cola.length || (s !== 1 && s !== 2)) return;
+  const i = Math.max(0, pos - 10);
+  try { localStorage.setItem('ultima', JSON.stringify({ cola: cola.slice(i, i + 50), pos: pos - i, t: yt.getCurrentTime(), d: yt.getDuration() })); } catch {}
+}
+addEventListener('pagehide', () => { recuerda(); local(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { recuerda(); local(); } });
 setInterval(() => {
+  const ahora = Date.now(), paso = Math.min(60, (ahora - antesT) / 1000); antesT = ahora;
   if (!listo || !cola.length) return;
+  const s = yt.getPlayerState?.();
+  if (s === 1) {
+    D.seg ||= {}; D.seg[lunes()] = (D.seg[lunes()] || 0) + paso;
+    if ((sinGuardar += paso) >= 30) { sinGuardar = 0; guarda(); }
+  }
+  $('#tapa').style.backgroundImage = s === 1 && yt.getCurrentTime() > 3 ? '' : `url(${portada(cola[pos])})`;
+  if (s !== 1 && s !== 2) return;
+  recuerda();
   const t = yt.getCurrentTime?.() || 0, d = yt.getDuration?.() || 0;
   $('#barra').max = d || 100; $('#barra').value = t;
   if (!contada && t > 30) { contada = true; cuentaEscucha(cola[pos]); }
@@ -152,7 +170,8 @@ function junta(a, b) {
   if (!a) return b;
   const porId = (x, y) => [...x, ...y.filter(c => !x.some(d => d.id === c.id))];
   const listas = a.listas.map(l => ({ ...l, c: porId(l.c, b.listas.find(m => m.n === l.n)?.c || []) }));
-  return { semanas: { ...b.semanas, ...a.semanas }, gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
+  const seg = { ...b.seg }; for (const k in a.seg) seg[k] = Math.max(a.seg[k], seg[k] || 0);
+  return { seg, semanas: { ...b.semanas, ...a.semanas }, gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
 }
 function sube() {
   if (doc) return doc.set({ json: JSON.stringify(D) , ts: D.ts || Date.now() }).catch(e => console.error(e));
@@ -173,7 +192,7 @@ async function cuenta() {
 function filas(canciones, quitar) {
   vistas = canciones;
   if (!canciones.length) return '';
-  return `<div class="rejilla">` + canciones.map((c, i) => `<div class="fila"><button class="por" data-a="toca" data-i="${i}" aria-label="Reproducir"><img src="${portada(c)}" alt=""></button>
+  return `<div class="rejilla">` + canciones.map((c, i) => `<div class="fila"><button class="por" data-a="toca" data-i="${i}" aria-label="Reproducir"><img src="${portada(c)}" alt="" loading="lazy" decoding="async"></button>
     <button class="t" data-a="toca" data-i="${i}"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button>
     <button data-a="fav" data-i="${i}" aria-label="Favorito">${D.favs.some(f => f.id === c.id) ? '♥' : '♡'}</button>
     <button data-a="${quitar ? 'quita' : 'agrega'}" data-i="${i}" aria-label="${quitar ? 'Quitar de la lista' : 'Agregar a una lista'}">${quitar ? '✕' : '＋'}</button></div>`).join('') + '</div>';
@@ -238,7 +257,8 @@ document.addEventListener('click', async e => {
   if (a === 'sig') return salta(1);
   if (a === 'ant') return salta(-1);
   if (a === 'azar') { azar = !azar; return b.classList.toggle('on', azar); }
-  if (a === 'pausa') { if (listo) yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo(); return; }
+  if (a === 'video' && !$('#dock').classList.contains('full')) return $('#dock').classList.add('full');
+  if (a === 'pausa' || a === 'video') { if (listo) yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo(); return; }
   if (a === 'tema') { const d = document.documentElement.dataset; d.theme = d.theme === 'light' ? '' : 'light'; try { localStorage.setItem('tema', d.theme); } catch {} return; }
   if (a === 'letra') {
     const s = cola[pos], el = $('#letra');
@@ -273,3 +293,19 @@ if (!D.gustos) preguntas();
 
 // Tocar la barra pequeña abre el reproductor completo
 $('#ahora').addEventListener('click', () => $('#dock').classList.add('full'));
+
+// Al abrir, deja lista (en pausa) la última canción
+let previa = null;
+try { previa = JSON.parse(localStorage.getItem('ultima')); } catch {}
+if (previa?.cola?.[previa.pos]) {
+  cola = previa.cola; pos = previa.pos; contada = previa.t > 30;
+  const c = cola[pos];
+  $('#dock').hidden = false;
+  $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
+  $('#tapa').style.backgroundImage = `url(${portada(c)})`;
+  $('#barra').max = previa.d || 100; $('#barra').value = previa.t;
+  $('#t1').textContent = reloj(previa.t); $('#t2').textContent = reloj(previa.d || 0);
+  corazon();
+}
+addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
+addEventListener('dragstart', e => e.preventDefault());
