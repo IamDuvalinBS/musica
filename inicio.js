@@ -32,7 +32,7 @@ function inicio() {
 }
 
 const ARTISTAS = ['Junior H', 'Peso Pluma', 'Fuerza Regida', 'Bad Bunny', 'Karol G', 'Natanael Cano', 'Shakira', 'Taylor Swift', 'Carín León', 'Grupo Frontera', 'Feid', 'Rauw Alejandro', 'Tito Double P', 'Luis Miguel', 'Christian Nodal', 'Romeo Santos', 'The Weeknd', 'Billie Eilish', 'Santa Fe Klan', 'Ángeles Azules', 'Julión Álvarez', 'Daddy Yankee', 'Myke Towers', 'Dua Lipa', 'Eminem', 'Maná', 'Soda Stereo', 'Juan Gabriel', 'Selena', 'Banda MS', 'Neton Vega', 'Xavi', 'Young Miko', 'Kenia Os'];
-const artistas = q => trae('/api/artistas?q=' + encodeURIComponent(q));
+const artistas = q => trae('/api/artistas?v=3&q=' + encodeURIComponent(q));
 const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 
 function preguntas() {
@@ -48,12 +48,14 @@ function preguntas() {
   };
   const elegidos = () => g.artistas.map(a => `<button data-g="art" data-v="${esc(a)}" class="on">${esc(a)} ✕</button>`).join('');
   const foto = (b, f) => { if (f) b.querySelector('i').style.backgroundImage = `url("${encodeURI(f)}")`; };
-  // Una por una, para no saturar teléfonos lentos
+  // De 4 en 4, para no saturar teléfonos lentos
   async function fotos() {
-    for (const b of el.querySelectorAll('.rueda button')) {
-      if (!b.isConnected) return;
-      const l = await artistas(b.dataset.v);
-      foto(b, (l.find(x => plano(x.n) === plano(b.dataset.v)) || l[0])?.f);
+    const l = [...el.querySelectorAll('.rueda button')];
+    for (let i = 0; i < l.length && l[i].isConnected; i += 4) {
+      await Promise.all(l.slice(i, i + 4).map(async b => {
+        const r = await artistas(b.dataset.v);
+        foto(b, (r.find(x => plano(x.n) === plano(b.dataset.v)) || r[0])?.f);
+      }));
     }
   }
   const pinto = () => {

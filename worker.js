@@ -70,7 +70,11 @@ export default {
     if (url.pathname === '/api/artistas') {
       const n = (url.searchParams.get('q') || '').trim().slice(0, 60);
       if (!n) return json([], 400);
-      return json(canales(await porApi(n, 'EgIQAg==').catch(() => null)).slice(0, 12), 200, 86400);
+      // Fotos reales de artista (API pública de Deezer); si falla, canales de YouTube
+      let l = await fetch('https://api.deezer.com/search/artist?limit=12&q=' + encodeURIComponent(n))
+        .then(r => r.json()).then(d => d.data.map(a => ({ n: a.name, f: a.picture_medium }))).catch(() => []);
+      if (!l.length) l = canales(await porApi(n, 'EgIQAg==').catch(() => null)).slice(0, 12);
+      return json(l, 200, l.length ? 86400 : 0);
     }
     if (url.pathname !== '/api/buscar') return env.ASSETS.fetch(req);
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase();
