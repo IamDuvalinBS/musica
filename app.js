@@ -361,6 +361,7 @@ function pinta() {
   else if (p.startsWith('album-')) h = album(p.slice(6));
   else if (p === 'ajustes') h = ajustes();
   else if (p === 'descargas') h = descargas();
+  else if (p === 'tiktok') h = tiktok();
   else if (p === 'estadisticas') h = estadisticas();
   else if (p === 'reciente') h = `<h1>Contenido reciente</h1>${filas(sinRepetir(D.hist).slice(0, 50)) || '<p>Aún no has escuchado nada.</p>'}`;
   else if (p === 'favoritos') h = `<h1>Favoritos</h1>${filas(D.favs) || vacio('Toca ♡ en una canción para guardarla aquí.')}`;

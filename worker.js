@@ -113,9 +113,45 @@ async function audioDe(id, baja) {
   throw new Error('sin audio | ' + fallos.join(' | '));
 }
 
+// TikTok por tikwm.com (servicio no oficial y gratis: más o menos 1 consulta por segundo)
+const TIKWM = 'https://www.tikwm.com';
+const permitido = u => u.protocol === 'https:' && /(^|\.)(tikwm\.com|tiktokcdn(-[a-z]+)?\.com|tiktokv\.com|byteoversea\.com|ibytedtos\.com|muscdn\.com)$/.test(u.hostname);
+
+async function listaTikTok(q) {
+  const ruta = /tiktok\.com\//i.test(q) ? '/api/?url=' + encodeURIComponent(q)
+    : q ? '/api/user/posts?count=15&unique_id=' + encodeURIComponent('@' + q.replace(/^@/, ''))
+    : '/api/feed/list?region=MX&count=15';
+  const r = await fetch(TIKWM + ruta, { headers: { 'user-agent': 'Mozilla/5.0' } });
+  if (!r.ok) throw new Error('tikwm ' + r.status);
+  const j = await r.json();
+  if (j.code !== 0) throw new Error(j.msg || 'tikwm no respondió');
+  const lista = Array.isArray(j.data) ? j.data : j.data?.videos || [j.data];
+  // "play" es la versión normal (no HD)
+  return lista.filter(v => v?.play).map(v => ({ id: String(v.video_id || v.id), t: v.title || '', a: v.author?.unique_id || '', peso: +v.size || 0, url: new URL(v.play, TIKWM).href }));
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/tiktok') {
+      try {
+        const l = await listaTikTok((url.searchParams.get('q') || '').trim().slice(0, 300));
+        return l.length ? json(l) : json({ e: 'No encontré videos.' }, 404);
+      } catch (e) { return json({ e: e.message }, 502); }
+    }
+    if (url.pathname === '/api/tiktok/video') {
+      try {
+        const u = new URL(url.searchParams.get('u'));
+        if (!permitido(u)) return json({ e: 'enlace no permitido' }, 400);
+        const rango = req.headers.get('range');
+        const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0', ...(rango && { range: rango }) } });
+        if (!r.ok) return json({ e: 'video ' + r.status }, 502);
+        const h = new Headers({ 'content-type': 'video/mp4', 'cache-control': 'private, max-age=600' });
+        for (const k of ['content-length', 'content-range', 'accept-ranges'])
+          if (r.headers.has(k)) h.set(k, r.headers.get(k));
+        return new Response(r.body, { status: r.status, headers: h });
+      } catch (e) { return json({ e: e.message }, 502); }
+    }
     if (url.pathname === '/api/offline') {
       const id = url.searchParams.get('v') || '';
       if (!/^[\w-]{11}$/.test(id)) return json({ e: 'id inválido' }, 400);
