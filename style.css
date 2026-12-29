@@ -136,7 +136,19 @@ a.disco-card{color:inherit;text-decoration:none}
 #cola img{width:44px;height:44px;border-radius:6px;object-fit:cover}
 #cola .t span{min-width:0}#cola :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tz{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-#letraBtns{display:flex;gap:8px;justify-content:center}
-#letra:not([hidden])~#letraBtns{display:flex}#letra[hidden]~#letraBtns,#letra:not([hidden])~#ver,#dock:has(#letra:not([hidden])) #ver{display:none}
-#dock.full.grande #letra.karaoke{max-height:80vh}
+#letraBtns{display:none;justify-content:flex-end;gap:8px;margin-bottom:-10px}
+#letraBtns button{font-size:22px;width:44px;height:44px}
+#dock.full:has(#letra:not([hidden])) #letraBtns{display:flex}
+#dock:has(#letra:not([hidden])) #ver{display:none}
 #sync:is(.sin,.apagada){display:none}
+#mini{display:none}
+/* Letra en pantalla completa: carátula y canción arriba */
+#dock.full.grande{overflow:hidden;gap:10px}
+#dock.full.grande:has(#letra:not([hidden])) :is(#video){position:absolute;opacity:0;pointer-events:none;width:200px;left:-999px}
+#dock.full.grande .info{display:flex;align-items:center;gap:12px}
+#dock.full.grande .info #ahora{flex:1;min-width:0}
+#dock.full.grande #mini{display:block;width:56px;height:56px;border-radius:8px;object-fit:cover}
+#dock.full.grande :is(#cola,#bajar,#sync,#ver,[data-a=cerrar]){display:none}
+#dock.full.grande .info{order:-3}#dock.full.grande #letraBtns{order:-2;margin:0}
+#dock.full.grande #letra{order:-1;flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;font-size:30px;margin:0}
+#dock.full:not(.grande) :is(#cola,#bajar){order:1}

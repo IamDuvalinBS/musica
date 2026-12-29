@@ -13,7 +13,7 @@ function estiloControles() {
   PAUSA = PAUSAS[A.pausa] || PAUSAS.gruesa;
   $('[data-a=ant] path').setAttribute('d', a);
   $('[data-a=sig] path').setAttribute('d', s);
-  if (cola.length && P().getPlayerState?.() === 1) $('#play path').setAttribute('d', PAUSA);
+  if (cola.length && P()?.getPlayerState?.() === 1) $('#play path').setAttribute('d', PAUSA);
 }
 function bloqueEstilo() {
   const fila = (k, lista, def) => `<div class="estilos">${lista.map(([v, h]) => `<button data-est="${k}" data-v="${v}" class="${(A[k] || def) === v ? 'on' : ''}">${h}</button>`).join('')}</div>`;
@@ -33,7 +33,7 @@ async function cargaLetra() {
   try {
     const d = await (await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q.trim()))).json();
     if (cancionLetra !== c.id) return;
-    const dura = P().getDuration?.() || 0;
+    const dura = P()?.getDuration?.() || 0;
     const mejor = d.filter(x => x.syncedLyrics).sort((x, y) => dura ? Math.abs(x.duration - dura) - Math.abs(y.duration - dura) : 0)[0];
     if (!mejor) { el.textContent = d.find(x => x.plainLyrics)?.plainLyrics || 'No encontré la letra.'; return; }
     renglones = mejor.syncedLyrics.split('\n').map(l => l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/)).filter(Boolean).map(m => ({ t: m[1] * 60 + +m[2], x: m[3] || '♪' }));
@@ -52,7 +52,7 @@ setInterval(() => {
   if (c && $('#mini').dataset.id !== c.id) { $('#mini').dataset.id = c.id; $('#mini').src = portada(c); }
   const el = $('#letra');
   if (el.hidden || !renglones.length || !$('#dock').classList.contains('full') || document.hidden) return;
-  const t = (P().getCurrentTime?.() || 0) + desfase;
+  const t = (P()?.getCurrentTime?.() || 0) + desfase;
   let n = -1;
   while (renglones[n + 1]?.t <= t) n++;
   const ps = el.children;

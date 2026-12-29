@@ -180,7 +180,7 @@ async function trae_mas() {
 window.atras = () => {
   const menu = $('#menu').classList, dock = $('#dock').classList;
   if (menu.contains('abierto')) menu.remove('abierto');
-  else if (!$('#dock').hidden && !$('#letra').hidden) $('#letra').hidden = true;
+  else if (dock.contains('full') && dock.contains('grande')) dock.remove('grande');
   else if (dock.contains('full')) dock.remove('full');
   else return false;
   return true;
@@ -260,6 +260,18 @@ window.mando = x => {
   if (listo || enLocal) x === 'play' ? P().playVideo() : P().pauseVideo();
 };
 let saltos = 0, ultimo = 0;
+// Posición de la canción que sigue (en aleatorio se sortea una sola vez)
+let sorteo = {};
+function siguiente(d) {
+  const n = cola.length;
+  if (!azar || d < 0 || n < 2) return (pos + d + n) % n;
+  if (sorteo.de !== cola[pos] || !cola.includes(sorteo.a) || sorteo.a === cola[pos]) {
+    const otras = cola.filter((c, k) => k !== pos);
+    sorteo = { de: cola[pos], a: otras[Math.floor(Math.random() * otras.length)] };
+  }
+  return cola.indexOf(sorteo.a);
+}
+
 async function salta(d) {
   if (!cola.length) return;
   if (d === 1 && A.auto && (sinRepe() ? !quedanNuevas() : !azar && pos >= cola.length - 1)) await rellena();
