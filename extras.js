@@ -28,7 +28,7 @@ async function cargaLetra() {
   const c = cola[pos], el = $('#letra');
   if (!c) return;
   cancionLetra = c.id; renglones = []; renglon = -1; desfase = A.adelanto ?? 0.3;
-  el.hidden = false; el.className = ''; $('#sync').classList.add('sin'); el.textContent = 'Buscando letra…';
+  el.hidden = false; el.scrollTop = 0; el.className = ''; $('#sync').classList.add('sin'); el.textContent = 'Buscando letra…';
   const q = c.t.replace(/[([][^)\]]*[)\]]/g, '') + (c.t.includes(' - ') ? '' : ' ' + c.a);
   try {
     const d = await (await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q.trim()))).json();
@@ -37,7 +37,7 @@ async function cargaLetra() {
     const mejor = d.filter(x => x.syncedLyrics).sort((x, y) => dura ? Math.abs(x.duration - dura) - Math.abs(y.duration - dura) : 0)[0];
     if (!mejor) { el.textContent = d.find(x => x.plainLyrics)?.plainLyrics || 'No encontré la letra.'; return; }
     renglones = mejor.syncedLyrics.split('\n').map(l => l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/)).filter(Boolean).map(m => ({ t: m[1] * 60 + +m[2], x: m[3] || '♪' }));
-    el.className = 'karaoke';
+    el.className = 'karaoke'; el.scrollTop = 0;
     el.innerHTML = renglones.map((r, i) => `<p data-r="${i}"><span>${esc(r.x)}</span></p>`).join('');
     $('#sync').classList.remove('sin');
   } catch { el.textContent = 'No se pudo cargar la letra.'; }

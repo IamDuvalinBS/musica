@@ -99,7 +99,7 @@ function cruzar() {
   const i = siguiente(1), viejo = yt, dura = Math.max(A.fundido, 1) * 1000, pedido = Date.now();
   let inicio = 0;
   yt = otro; otro = viejo;
-  yt.setVolume(A.fundido ? 0 : A.volumen); yt.loadVideoById(cola[i].id);
+  yt.setVolume(A.fundido ? 0 : A.volumen); yt.loadVideoById({ videoId: cola[i].id, startSeconds: arranque(cola[i].id) });
   yt.getIframe().classList.remove('espera'); viejo.getIframe().classList.add('espera');
   toca(cola, i, true);
   cruce = setInterval(() => {
@@ -122,9 +122,10 @@ function toca(lista, i, mezclando) {
   $('#ahora').innerHTML = `<b>${esc(nombre(c))}</b><small>${esc(c.a)}</small>`;
   enLocal = bajadas.some(x => x.id === c.id);
   if (enLocal) { finCruce(); pendiente = null; if (listo) yt.pauseVideo(); suena(c.id); }
-  else { audioLocal.pause(); if (!mezclando) { if (listo) { yt.setVolume(A.volumen); yt.loadVideoById(c.id); } else pendiente = c.id; } }
+  else { audioLocal.pause(); if (!mezclando) { if (listo) { yt.setVolume(A.volumen); cargaVideo(c.id); } else pendiente = c.id; } }
   preparaRelevo();
   buscaCortes(c.id);
+  if (cola[pos + 1]) buscaCortes(cola[pos + 1].id); // la siguiente ya queda consultada
   D.hist = [c, ...D.hist].slice(0, 500); guarda();
   corazon(); estado(true);
   if (A.auto && (pos >= cola.length - 3 || (sinRepe() && quedanNuevas() < 3))) rellena();
@@ -204,16 +205,28 @@ let antesT = Date.now(), sinGuardar = 0, aviso = '';
 // Partes sin música (intros, créditos), marcadas por la comunidad de SponsorBlock
 const cortes = {};
 let cambio = 0;
-async function buscaCortes(id) {
+const consultas = {};
+function buscaCortes(id) {
   cambio = Date.now();
-  if (!A.relleno || cortes[id]) return;
+  if (!A.relleno || cortes[id]) return Promise.resolve();
+  return consultas[id] ||= consultaCortes(id).finally(() => delete consultas[id]);
+}
+async function consultaCortes(id) {
   try {
     const r = await fetch(`https://sponsor.ajay.app/api/skipSegments?videoID=${id}&categories=["music_offtopic","intro","outro"]`);
     cortes[id] = r.ok ? (await r.json()).map(x => x.segment) : [];
   } catch {}
 }
+// Si la canción trae intro sin música, arranca ya después de ella (sin corte a medias)
+const arranque = id => (A.relleno && cortes[id]?.find(([a]) => a < 8)?.[1]) || 0;
+function cargaVideo(id) {
+  const pon = () => { if (cola[pos]?.id === id && !enLocal) yt.loadVideoById({ videoId: id, startSeconds: arranque(id) }); };
+  if (!A.relleno || cortes[id]) return pon();
+  yt.pauseVideo(); // que no siga sonando la anterior mientras se consulta
+  Promise.race([buscaCortes(id), new Promise(r => setTimeout(r, 1500))]).then(pon);
+}
 function recorta(t, d) {
-  const x = A.relleno && Date.now() - cambio > 2000 && cortes[cola[pos].id]?.find(([a, b]) => t >= a && t < b - 1);
+  const x = A.relleno && Date.now() - cambio > 2000 && cortes[cola[pos].id]?.find(([a, b]) => t >= a && t < b - 1 && (a >= 8 || t < 1.5)); // una intro ya empezada no se corta
   if (!x) return false;
   if (x[1] < d - 3) P().seekTo(x[1], true);
   else if (repite) P().seekTo(0, true);

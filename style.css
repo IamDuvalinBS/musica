@@ -174,3 +174,7 @@ a.disco-card{color:inherit;text-decoration:none}
 #cola.abierta .actual button{font-size:28px;color:var(--ac)}
 #cola.abierta .cab{margin-bottom:12px;font-size:19px}
 #cola.abierta .item{padding:8px 0}#cola.abierta .item img{width:52px;height:52px}
+
+/* Letra fija: se mueve sola, el dedo desliza la pantalla */
+#dock.full #letra.karaoke{overflow:hidden}
+#letraBtns button{width:32px;height:32px;font-size:16px;line-height:1;padding:0}
