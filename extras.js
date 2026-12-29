@@ -27,7 +27,7 @@ let renglones = [], cancionLetra = null, renglon = -1, desfase = 0, conLetra = f
 async function cargaLetra() {
   const c = cola[pos], el = $('#letra');
   if (!c) return;
-  cancionLetra = c.id; renglones = []; renglon = -1; desfase = A.desfase ?? -0.6;
+  cancionLetra = c.id; renglones = []; renglon = -1; desfase = A.adelanto ?? 0.3;
   el.hidden = false; el.className = ''; $('#sync').classList.add('sin'); el.textContent = 'Buscando letra…';
   const q = c.t.replace(/[([][^)\]]*[)\]]/g, '') + (c.t.includes(' - ') ? '' : ' ' + c.a);
   try {
@@ -63,7 +63,7 @@ setInterval(() => {
   }
   if (ps[n]) {
     const ini = renglones[n].t, fin = Math.min(renglones[n + 1]?.t ?? ini + 4, ini + 7);
-    ps[n].firstChild.style.setProperty('--p', Math.min(100, (t - ini) / (fin - ini) * 100) + '%');
+    ps[n].firstChild.style.setProperty('--p', Math.min(100, (t - ini) / ((fin - ini) * 0.85) * 100) + '%');
   }
 }, 120);
 
@@ -71,7 +71,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-est],[data-des],[data-r]');
   if (!b) return;
   if (b.dataset.des) {
-    A.desfase = desfase += +b.dataset.des;
+    A.adelanto = desfase += +b.dataset.des;
     try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
     return;
   }
@@ -91,11 +91,14 @@ let abierto = false, firma = '';
 function pintaCola() {
   const i = cola.length > 1 ? siguiente(1) : -1;
   const resto = cola.map((c, k) => k).filter(k => k > pos && k !== i);
-  const lista = i < 0 || i === pos ? [] : abierto ? [i, ...resto] : [i];
-  const nueva = abierto + lista.map(k => k + cola[k].id).join();
+  const lista = i < 0 || i === pos ? (abierto ? resto : []) : abierto ? [i, ...resto] : [i];
+  const ya = cola[pos], gusta = $('#gusta').textContent;
+  const nueva = abierto + (ya?.id || '') + gusta + lista.map(k => k + cola[k].id).join();
   if (nueva === firma) return;
   firma = nueva;
-  $('#cola').innerHTML = `<div class="cab"><b>A continuación...</b><button data-q="lista" aria-label="Ver toda la fila">${trazo(abierto ? 'M6 15l6-6 6 6' : 'M4 6h16M4 12h16M4 18h10')}</button></div>` +
+  $('#cola').classList.toggle('abierta', abierto);
+  const actual = abierto && ya ? `<div class="actual"><img src="${esc(portada(ya))}" alt=""><span><b>${esc(nombre(ya))}</b><small>${esc(ya.a)}</small></span><button data-q="fav" aria-label="Favorito">${gusta}</button></div>` : '';
+  $('#cola').innerHTML = actual + `<div class="cab"><b>${abierto ? 'Cola de reproducción' : 'A continuación...'}</b><button data-q="lista" aria-label="Ver toda la fila">${trazo(abierto ? 'M6 15l6-6 6 6' : 'M4 6h16M4 12h16M4 18h10')}</button></div>` +
     (lista.map(k => { const c = cola[k]; return `<div class="item"><button class="t" data-q="toca" data-id="${esc(c.id)}"><img src="${esc(portada(c))}" alt="" loading="lazy"><span><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></span></button><button data-q="fuera" data-id="${esc(c.id)}" aria-label="Quitar de la fila">${trazo('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button></div>`; }).join('') || '<p>No hay más canciones.</p>');
 }
 
@@ -121,6 +124,7 @@ function segunGustos(l) {
   return l.filter(c => !cansa(c.id)).sort((x, y) => (n[x.a] >= 3) - (n[y.a] >= 3));
 }
 
+$('#mini').addEventListener('click', () => $('#dock').classList.remove('grande'));
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-q]');
   if (!b) return;
@@ -132,6 +136,7 @@ document.addEventListener('click', e => {
     if (!A.letra) { $('#dock').classList.remove('grande'); $('#letra').hidden = true; }
   }
   if (q === 'lista') abierto = !abierto;
+  if (q === 'fav') $('#gusta').click();
   if (q === 'toca' && k >= 0) toca(cola, k);
   if (q === 'fuera' && k >= 0 && k !== pos) { cola.splice(k, 1); if (k < pos) pos--; }
   pintaCola();

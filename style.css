@@ -152,3 +152,25 @@ a.disco-card{color:inherit;text-decoration:none}
 #dock.full.grande .info{order:-3}#dock.full.grande #letraBtns{order:-2;margin:0}
 #dock.full.grande #letra{order:-1;flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;font-size:30px;margin:0}
 #dock.full:not(.grande) :is(#cola,#bajar){order:1}
+
+/* Letra sin cuadro, botones adentro */
+#lb{position:relative;display:flex;flex-direction:column;min-height:0}
+#lb:has(#letra[hidden]){display:none}
+#dock:not(.full) #lb{display:none}
+#dock.full #letra{background:none;border-radius:0;padding:8px 4px;margin:0;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 85%,transparent)}
+#dock.full #lb #letraBtns{position:absolute;inset:0;display:block;margin:0;pointer-events:none}
+#letraBtns button{position:absolute;right:0;pointer-events:auto;border-radius:50%;background:var(--s)}
+#letraBtns [data-q=quitar]{top:0}#letraBtns [data-q=grande]{bottom:0}
+.karaoke p{padding-right:44px!important}
+.karaoke p:not(.on){filter:blur(1px)}.ahorro .karaoke p{filter:none}
+#dock.full.grande #lb{order:-1;flex:1 1 0}
+#dock.full.grande #letra{flex:1 1 0}
+#dock.full.grande #lb #letraBtns{display:none}
+/* Cola de reproducción en hoja completa */
+#cola.abierta{position:fixed;inset:48px 0 0;z-index:9;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px;box-shadow:0 0 0 100vmax #0009}
+#cola.abierta .actual{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+#cola.abierta .actual img{width:72px;height:72px;border-radius:10px}
+#cola.abierta .actual span{flex:1;min-width:0}
+#cola.abierta .actual button{font-size:28px;color:var(--ac)}
+#cola.abierta .cab{margin-bottom:12px;font-size:19px}
+#cola.abierta .item{padding:8px 0}#cola.abierta .item img{width:52px;height:52px}

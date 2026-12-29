@@ -72,7 +72,7 @@ let desde = 0;
 addEventListener('visibilitychange', () => { desde = 0; });
 const quedanNuevas = () => cola.filter((c, i) => i !== pos && hace(c) < 0).length;
 const sinRepe = () => A.azar === 'variado';
-const atras = []; // lo que ya pasó, para que Anterior sí regrese
+const previas = []; // lo que ya pasó, para que Anterior sí regrese
 let anunciada = {};
 function siguiente(d) {
   if (d < 0) return elige(d);
@@ -112,8 +112,8 @@ function cruzar() {
 }
 function toca(lista, i, mezclando) {
   if (!mezclando) finCruce();
-  if (cola[pos] && cola[pos].id !== lista[i].id && atras.at(-1)?.id !== lista[i].id) atras.push(cola[pos]);
-  if (atras.length > 50) atras.shift();
+  if (cola[pos] && cola[pos].id !== lista[i].id && previas.at(-1)?.id !== lista[i].id) previas.push(cola[pos]);
+  if (previas.length > 50) previas.shift();
   const elegida = lista[i];
   cola = lista.filter((x, k) => k === i || (!igual(x, elegida) && lista.findIndex(y => igual(x, y)) === k));
   pos = cola.indexOf(elegida); contada = false;
@@ -180,6 +180,7 @@ async function trae_mas() {
 window.atras = () => {
   const menu = $('#menu').classList, dock = $('#dock').classList;
   if (menu.contains('abierto')) menu.remove('abierto');
+  else if ($('#cola').classList.contains('abierta')) $('#cola [data-q=lista]').click();
   else if (dock.contains('full') && dock.contains('grande')) dock.remove('grande');
   else if (dock.contains('full')) dock.remove('full');
   else return false;
@@ -277,8 +278,8 @@ async function salta(d) {
   if (d === 1 && A.auto && (sinRepe() ? !quedanNuevas() : !azar && pos >= cola.length - 1)) await rellena();
   const ahora = Date.now(); saltos = ahora - ultimo < 3000 ? saltos + 1 : 0; ultimo = ahora;
   if (saltos > 5) return; // evita un bucle si todo falla
-  if (d < 0 && atras.length) {
-    const c = atras.pop(), k = cola.findIndex(x => x.id === c.id);
+  if (d < 0 && previas.length) {
+    const c = previas.pop(), k = cola.findIndex(x => x.id === c.id);
     const lista = k < 0 ? [c, ...cola] : cola;
     cola = []; // así no se vuelve a apuntar en "atras"
     return toca(lista, Math.max(k, 0));
