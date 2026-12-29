@@ -8,6 +8,20 @@ const guarda = () => { D.ts = Date.now(); local(); clearTimeout(espera); espera 
 let espera, usuario = null, doc = null;
 let contada = false, repite = false, pidiendo = false, vistas = [], cola = [], pos = 0, azar = false, resultados = [], discos = [], yt = null, listo = false, pendiente = null, abierta = null;
 
+// Título corto para mostrar (el original se sigue usando para buscar letras y repetidas)
+function nombre(c) {
+  const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const extra = /v[ií]deo|oficial|official|letra|lyric|audio|visualizer|estreno|\bfrom\b|[aá]lbum|\bhd\b|\b4k\b/i;
+  const t = c.t.replace(/[([{【][^)\]}】]*[)\]}】]/g, x => extra.test(x) ? ' ' : x)
+    .replace(/\b(v[ií]deo|audio)\s+(oficial|official)\b|\b(official|oficial)\s+(music\s+)?(video|audio)\b/gi, ' ');
+  let p = t.split(/(?:^|\s+)[-–—](?=\s|$)|\||\/\//).map(x => x.trim()).filter(Boolean);
+  const canal = plano(c.a.replace(/(vevo|- topic)$/i, ''));
+  const resto = p.filter(x => plano(x) !== canal);
+  if (resto.length) p = resto;
+  if (!p.length) return c.t;
+  return /records/i.test(c.a) ? p[0] : p.slice(0, 2).join(' - ');
+}
+
 // ───── Misma canción resubida (letra, fondo, video oficial...) ─────
 const palabras = c => new Set(c.t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[([][^)\]]*[)\]]/g, ' ')
@@ -54,6 +68,8 @@ function finCruce() {
 }
 // Hace cuánto sonó (0 = la última); -1 si no está en el historial
 const hace = c => D.hist.findIndex(h => igual(h, c));
+let desde = 0;
+addEventListener('visibilitychange', () => { desde = 0; });
 const quedanNuevas = () => cola.filter((c, i) => i !== pos && hace(c) < 0).length;
 const sinRepe = () => A.azar === 'variado';
 const atras = []; // lo que ya pasó, para que Anterior sí regrese
@@ -96,13 +112,13 @@ function toca(lista, i, mezclando) {
   pos = cola.indexOf(elegida); contada = false;
   const c = cola[pos];
   $('#dock').hidden = false; $('#video').hidden = false; $('#letra').hidden = true;
-  $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
+  $('#ahora').innerHTML = `<b>${esc(nombre(c))}</b><small>${esc(c.a)}</small>`;
   enLocal = bajadas.some(x => x.id === c.id);
   if (enLocal) { finCruce(); pendiente = null; if (listo) yt.pauseVideo(); suena(c.id); }
   else { audioLocal.pause(); if (!mezclando) { if (listo) { yt.setVolume(A.volumen); yt.loadVideoById(c.id); } else pendiente = c.id; } }
   preparaRelevo();
   buscaCortes(c.id);
-  D.hist = [c, ...D.hist].slice(0, 200); guarda();
+  D.hist = [c, ...D.hist].slice(0, 500); guarda();
   corazon(); estado(true);
   if (A.auto && (pos >= cola.length - 3 || (sinRepe() && quedanNuevas() < 3))) rellena();
 }
@@ -113,25 +129,53 @@ function rellena() {
   if (pidiendo !== cola) espera_mas = trae_mas();
   return espera_mas;
 }
+const revuelve = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const pide = async u => { const r = await fetch(u); return r.ok ? r.json() : []; };
+// Canciones de artistas parecidos, distintas cada vez
+async function parecidas(artista) {
+  if (!artista) return [];
+  const l = revuelve(await pide('/api/similares?mas=1&a=' + encodeURIComponent(artista))).slice(0, 6);
+  return (await Promise.all(l.map(async x => {
+    const [v] = await busca(`${x.a} ${x.t}`);
+    return v && { id: v.id, t: x.t, a: x.a };
+  }))).filter(Boolean);
+}
+// Uno de cada fuente por turno
+const intercala = listas => Array.from({ length: Math.max(0, ...listas.map(l => l.length)) },
+  (x, i) => listas.map(l => l[i]).filter(Boolean)).flat();
+const maxPorArtista = (l, max) => { const n = {}; return l.filter(c => (n[c.a] = (n[c.a] || 0) + 1) <= max); };
+
 async function trae_mas() {
   const lista = cola, c = lista[pos];
   pidiendo = lista;
   try {
-    const pide = async u => { const r = await fetch(u); return r.ok ? r.json() : []; };
     const ya = [...lista, ...D.hist];
-    let nuevas = unicas(await pide('/api/mix?f=2&v=' + c.id), ya);
+    // Lo que acaba de sonar + otro artista de los que tú escuchas
+    const tuyos = [...new Set([...D.hist.map(h => h.a), ...(D.gustos?.artistas || [])])].filter(a => a && a !== c.a);
+    const fuentes = await Promise.all([pide('/api/mix?f=2&v=' + c.id), parecidas(c.a), parecidas(revuelve(tuyos.slice(0, 15))[0])]
+      .map(p => p.catch(() => [])));
+    let nuevas = maxPorArtista(unicas(intercala(fuentes), ya), 2);
     if (!nuevas.length) nuevas = unicas(await pide('/api/buscar?v=3&q=' + encodeURIComponent(c.a || c.t)), ya);
-    if (!nuevas.length) nuevas = unicas(await reales('/api/similares?a=' + encodeURIComponent(c.a)), ya);
     if (cola === lista) cola.push(...nuevas);
   } catch {} finally { if (pidiendo === lista) pidiendo = false; }
 }
 
+// Botón atrás del teléfono: primero cierra lo que esté encima
+window.atras = () => {
+  const menu = $('#menu').classList, dock = $('#dock').classList;
+  if (menu.contains('abierto')) menu.remove('abierto');
+  else if (!$('#dock').hidden && !$('#letra').hidden) $('#letra').hidden = true;
+  else if (dock.contains('full')) dock.remove('full');
+  else return false;
+  return true;
+};
+
 const PLAY = 'M8 5v14l11-7z', PAUSA = 'M6 5h4v14H6zm8 0h4v14h-4z';
 function estado(sonando) {
   if (sonando && !enLocal) audioLocal.pause();
-  if (cola[pos]) { window.App?.estado(cola[pos].t, cola[pos].a, sonando); window.App?.portada?.(cola[pos].id); } // notificación de Android
+  if (cola[pos]) { window.App?.estado(nombre(cola[pos]), cola[pos].a, sonando); window.App?.portada?.(cola[pos].id); } // notificación de Android
   if (navigator.mediaSession && window.MediaMetadata && cola[pos]) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: cola[pos].t, artist: cola[pos].a, artwork: [{ src: portada(cola[pos]), sizes: '320x180' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: nombre(cola[pos]), artist: cola[pos].a, artwork: [{ src: portada(cola[pos]), sizes: '320x180' }] });
     navigator.mediaSession.playbackState = sonando ? 'playing' : 'paused';
   }
   $('#play path')?.setAttribute('d', sonando ? PAUSA : PLAY);
@@ -176,7 +220,8 @@ setInterval(() => {
     D.seg ||= {}; D.seg[lunes()] = (D.seg[lunes()] || 0) + paso;
     if ((sinGuardar += paso) >= 30) { sinGuardar = 0; guarda(); }
   }
-  $('#tapa').style.backgroundImage = !enLocal && s === 1 && yt.getCurrentTime() > 3 ? '' : `url(${portada(cola[pos])})`;
+  desde = s === 1 ? desde || Date.now() : 0; // YouTube muestra título y logo unos segundos
+  $('#tapa').style.backgroundImage = !enLocal && s === 1 && yt.getCurrentTime() > 3 && Date.now() - desde > 4000 ? '' : `url(${portada(cola[pos])})`;
   if (s !== 1 && s !== 2) return;
   recuerda();
   const t = P().getCurrentTime?.() || 0, d = P().getDuration?.() || 0;
@@ -257,7 +302,7 @@ function filas(canciones, quitar) {
   vistas = canciones;
   if (!canciones.length) return '';
   return `<div class="rejilla">` + canciones.map((c, i) => `<div class="fila"><button class="por" data-a="toca" data-i="${i}" aria-label="Reproducir"><img src="${portada(c)}" alt="" loading="lazy" decoding="async"></button>
-    <button class="t" data-a="toca" data-i="${i}"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button>
+    <button class="t" data-a="toca" data-i="${i}"><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></button>
     <button data-a="fav" data-i="${i}" aria-label="Favorito">${D.favs.some(f => f.id === c.id) ? '♥' : '♡'}</button>
     <button data-a="${quitar ? 'quita' : 'agrega'}" data-i="${i}" aria-label="${quitar ? 'Quitar de la lista' : 'Agregar a una lista'}">${quitar ? '✕' : '＋'}</button></div>`).join('') + '</div>';
 }
@@ -394,7 +439,7 @@ if (previa?.cola?.[previa.pos]) {
   cola = previa.cola; pos = previa.pos; contada = previa.t > 30;
   const c = cola[pos];
   $('#dock').hidden = false;
-  $('#ahora').innerHTML = `<b>${esc(c.t)}</b><small>${esc(c.a)}</small>`;
+  $('#ahora').innerHTML = `<b>${esc(nombre(c))}</b><small>${esc(c.a)}</small>`;
   $('#tapa').style.backgroundImage = `url(${portada(c)})`;
   $('#barra').max = previa.d || 100; $('#barra').value = previa.t;
   $('#t1').textContent = reloj(previa.t); $('#t2').textContent = reloj(previa.d || 0);

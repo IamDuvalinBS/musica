@@ -25,8 +25,8 @@ function resumen(s) {
   const v = n => `${n} ${n === 1 ? 'vez' : 'veces'}`;
   return `<div class="duo">
     <div class="caja"><small>Artista principal</small><strong>${esc(artista)}</strong><i class="foto" data-art="${esc(artista)}">${esc(artista[0] || '')}</i><small>${v(veces)}</small></div>
-    <div class="caja"><small>Canción principal</small><strong>${esc(top.t)}</strong><img src="${portada({ id })}" alt=""><small>${v(top.n)}</small></div></div>
-    <ol class="top">${songs.slice(0, 5).map(([id, c]) => `<li><img src="${portada({ id })}" alt="" loading="lazy"><div><b>${esc(c.t)}</b><small>${esc(c.a)}, ${v(c.n)}</small></div></li>`).join('')}</ol>`;
+    <div class="caja"><small>Canción principal</small><strong>${esc(nombre(top))}</strong><img src="${portada({ id })}" alt=""><small>${v(top.n)}</small></div></div>
+    <ol class="top">${songs.slice(0, 5).map(([id, c]) => `<li><img src="${portada({ id })}" alt="" loading="lazy"><div><b>${esc(nombre(c))}</b><small>${esc(c.a)}, ${v(c.n)}</small></div></li>`).join('')}</ol>`;
 }
 // Foto del artista; solo se pide para lo que está visible
 async function fotosArtistas() {

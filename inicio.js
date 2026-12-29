@@ -18,7 +18,7 @@ async function reales(url, avisa) {
 }
 const portada = c => `https://i.ytimg.com/vi/${esc(c.id)}/${{ baja: 'default', alta: 'hqdefault' }[A.nivel] || 'mqdefault'}.jpg`;
 const sinRepetir = l => l.filter((c, i) => l.findIndex(x => x.id === c.id) === i);
-const tarjetas = (k, l) => l.map((c, i) => `<button class="disco-card" data-a="estante" data-k="${k}" data-i="${i}"><img src="${portada(c)}" alt="" loading="lazy"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button>`).join('');
+const tarjetas = (k, l) => l.map((c, i) => `<button class="disco-card" data-a="estante" data-k="${k}" data-i="${i}"><img src="${portada(c)}" alt="" loading="lazy"><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></button>`).join('');
 
 function inicio() {
   const g = D.gustos || { artistas: [], generos: [] }, h = new Date().getHours();
@@ -47,7 +47,7 @@ function inicio() {
     el.innerHTML = tarjetas('e' + n, EST['e' + n]);
   }));
   return `<h1>${h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}</h1>
-    <div class="atajos">${rec.map((c, i) => `<button data-a="estante" data-k="rec" data-i="${i}"><img src="${portada(c)}" alt="" decoding="async"><span>${esc(c.t)}</span></button>`).join('')}</div>
+    <div class="atajos">${rec.map((c, i) => `<button data-a="estante" data-k="rec" data-i="${i}"><img src="${portada(c)}" alt="" decoding="async"><span>${esc(nombre(c))}</span></button>`).join('')}</div>
     ${top.length > 2 ? `<section><h2>Lo que más escuchas</h2><div class="riel">${tarjetas('top', top)}</div></section>` : ''}
     ${g.artistas.length && !A.ahorro ? '<section><h2>Álbumes para ti</h2><div class="riel" id="albumes"></div></section>' : ''}
     ${filasInicio.map(([t], n) => `<section><h2>${esc(t)}</h2><div class="riel" id="est${n}"><p>Cargando…</p></div></section>`).join('')}

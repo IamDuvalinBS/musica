@@ -181,8 +181,8 @@ export default {
       const n = (url.searchParams.get('a') || '').trim().slice(0, 60);
       const [artista] = n ? await deezer('search/artist?limit=1&q=' + encodeURIComponent(n)) : [];
       if (!artista) return json([]);
-      const parecidos = await deezer(`artist/${artista.id}/related?limit=5`);
-      const tops = await Promise.all(parecidos.map(p => deezer(`artist/${p.id}/top?limit=2`)));
+      const parecidos = await deezer(`artist/${artista.id}/related?limit=${url.searchParams.has('mas') ? 10 : 5}`);
+      const tops = await Promise.all(parecidos.map(p => deezer(`artist/${p.id}/top?limit=${url.searchParams.has('mas') ? 5 : 2}`)));
       const l = tops.flat().map(cancion);
       return json(l, 200, l.length ? 86400 : 0);
     }

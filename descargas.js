@@ -78,7 +78,7 @@ if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => ma
   navigator.mediaSession.setActionHandler(k, f);
 
 function descargas() {
-  return '<h1>Descargas</h1>' + (bajadas.map(c => `<div class="fila"><button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(c.t)}</b><small>${esc(c.a)}</small></button><button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`).join('') || '<p>Aún no has descargado nada.</p>');
+  return '<h1>Descargas</h1>' + (bajadas.map(c => `<div class="fila"><button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></button><button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`).join('') || '<p>Aún no has descargado nada.</p>');
 }
 
 document.addEventListener('click', async e => {
