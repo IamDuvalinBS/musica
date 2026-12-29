@@ -24,15 +24,11 @@ function bloqueEstilo() {
 
 // ───── Karaoke ─────
 let renglones = [], cancionLetra = null, renglon = -1, desfase = 0, conLetra = false;
-function alternaLetra() {
-  conLetra = $('#letra').hidden;
-  if (conLetra) cargaLetra(); else { $('#letra').hidden = $('#sync').hidden = true; }
-}
 async function cargaLetra() {
   const c = cola[pos], el = $('#letra');
   if (!c) return;
-  cancionLetra = c.id; renglones = []; renglon = -1; desfase = 0;
-  el.hidden = false; el.className = ''; $('#sync').hidden = true; el.textContent = 'Buscando letra…';
+  cancionLetra = c.id; renglones = []; renglon = -1; desfase = A.desfase ?? -0.6;
+  el.hidden = false; el.className = ''; $('#sync').classList.add('sin'); el.textContent = 'Buscando letra…';
   const q = c.t.replace(/[([][^)\]]*[)\]]/g, '') + (c.t.includes(' - ') ? '' : ' ' + c.a);
   try {
     const d = await (await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q.trim()))).json();
@@ -43,18 +39,17 @@ async function cargaLetra() {
     renglones = mejor.syncedLyrics.split('\n').map(l => l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/)).filter(Boolean).map(m => ({ t: m[1] * 60 + +m[2], x: m[3] || '♪' }));
     el.className = 'karaoke';
     el.innerHTML = renglones.map((r, i) => `<p data-r="${i}"><span>${esc(r.x)}</span></p>`).join('');
-    $('#sync').hidden = false;
+    $('#sync').classList.remove('sin');
   } catch { el.textContent = 'No se pudo cargar la letra.'; }
 }
 setInterval(() => {
   const c = cola[pos];
-  // Aviso de la siguiente
-  const i = cola.length > 1 ? siguiente(1) : -1;
-  const sig = repite ? c : (!azar && pos >= cola.length - 1 && !sinRepe()) ? null : cola[i];
-  const texto = sig ? `A continuación: ${nombre(sig)} · ${sig.a}` : 'No hay más canciones en la fila';
-  if ($('#prox').textContent !== texto) $('#prox').textContent = texto;
-
-  if (conLetra && c && c.id !== cancionLetra) cargaLetra();
+  pintaCola();
+  const on = A.letra !== false, full = $('#dock').classList.contains('full');
+  $('#sync').classList.toggle('apagada', !on);
+  if (!on) $('#letra').hidden = true;
+  else if (full && c && (c.id !== cancionLetra || $('#letra').hidden)) cargaLetra();
+  if (c && $('#mini').dataset.id !== c.id) { $('#mini').dataset.id = c.id; $('#mini').src = portada(c); }
   const el = $('#letra');
   if (el.hidden || !renglones.length || !$('#dock').classList.contains('full') || document.hidden) return;
   const t = (P().getCurrentTime?.() || 0) + desfase;
@@ -75,7 +70,11 @@ setInterval(() => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-est],[data-des],[data-r]');
   if (!b) return;
-  if (b.dataset.des) return void (desfase += +b.dataset.des);
+  if (b.dataset.des) {
+    A.desfase = desfase += +b.dataset.des;
+    try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
+    return;
+  }
   if (b.matches('p[data-r]')) return void P().seekTo(Math.max(0, renglones[+b.dataset.r].t - desfase), true);
   const k = b.dataset.est;
   if (!k) return;
@@ -85,3 +84,55 @@ document.addEventListener('click', e => {
   if (k === 'icono') window.App?.icono(A.icono); else estiloControles();
 });
 estiloControles();
+
+// ───── Fila: "A continuación" ─────
+const trazo = d => `<svg class="tz" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+let abierto = false, firma = '';
+function pintaCola() {
+  const i = cola.length > 1 ? siguiente(1) : -1;
+  const resto = cola.map((c, k) => k).filter(k => k > pos && k !== i);
+  const lista = i < 0 || i === pos ? [] : abierto ? [i, ...resto] : [i];
+  const nueva = abierto + lista.map(k => k + cola[k].id).join();
+  if (nueva === firma) return;
+  firma = nueva;
+  $('#cola').innerHTML = `<div class="cab"><b>A continuación...</b><button data-q="lista" aria-label="Ver toda la fila">${trazo(abierto ? 'M6 15l6-6 6 6' : 'M4 6h16M4 12h16M4 18h10')}</button></div>` +
+    (lista.map(k => { const c = cola[k]; return `<div class="item"><button class="t" data-q="toca" data-id="${esc(c.id)}"><img src="${esc(portada(c))}" alt="" loading="lazy"><span><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></span></button><button data-q="fuera" data-id="${esc(c.id)}" aria-label="Quitar de la fila">${trazo('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button></div>`; }).join('') || '<p>No hay más canciones.</p>');
+}
+
+// ───── Aprende de lo que saltas, sin castigar un mal día ─────
+// Una canción solo deja de salir si la saltas en 3 días distintos (en un mes). Escucharla borra la cuenta.
+let notas = {};
+try { notas = JSON.parse(localStorage.getItem('saltos2')) || {}; localStorage.removeItem('saltos'); } catch {}
+const hoy = () => Math.floor(Date.now() / 864e5);
+const cansa = id => (notas[id]?.d.filter(d => hoy() - d < 30).length || 0) >= 3;
+function aprende(c, n) {
+  if (!c) return;
+  if (n < 0) delete notas[c.id];
+  else {
+    const x = notas[c.id] ||= { a: c.a, d: [] };
+    if (!x.d.includes(hoy())) x.d = [...x.d, hoy()].slice(-3);
+  }
+  try { localStorage.setItem('saltos2', JSON.stringify(notas)); } catch {}
+}
+// El artista nunca se bloquea: si ya cansan 3 canciones suyas, solo sale al final
+function segunGustos(l) {
+  const n = {};
+  for (const [id, x] of Object.entries(notas)) if (cansa(id)) n[x.a] = (n[x.a] || 0) + 1;
+  return l.filter(c => !cansa(c.id)).sort((x, y) => (n[x.a] >= 3) - (n[y.a] >= 3));
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-q]');
+  if (!b) return;
+  const q = b.dataset.q, k = cola.findIndex(c => c.id === b.dataset.id);
+  if (q === 'grande') $('#dock').classList.toggle('grande');
+  if (q === 'ver' || q === 'quitar') {
+    A.letra = q === 'ver';
+    try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
+    if (!A.letra) { $('#dock').classList.remove('grande'); $('#letra').hidden = true; }
+  }
+  if (q === 'lista') abierto = !abierto;
+  if (q === 'toca' && k >= 0) toca(cola, k);
+  if (q === 'fuera' && k >= 0 && k !== pos) { cola.splice(k, 1); if (k < pos) pos--; }
+  pintaCola();
+});
