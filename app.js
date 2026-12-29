@@ -8,19 +8,40 @@ const guarda = () => { D.ts = Date.now(); local(); clearTimeout(espera); espera 
 let espera, usuario = null, doc = null;
 let contada = false, repite = false, pidiendo = false, vistas = [], cola = [], pos = 0, azar = false, resultados = [], discos = [], yt = null, listo = false, pendiente = null, abierta = null;
 
-// Título corto para mostrar (el original se sigue usando para buscar letras y repetidas)
-function nombre(c) {
+// Título y artistas para mostrar (el título original se sigue usando para letras y repetidas)
+function partes(c) {
   const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-  const extra = /v[ií]deo|oficial|official|letra|lyric|audio|visualizer|estreno|\bfrom\b|[aá]lbum|\bhd\b|\b4k\b/i;
+  const extra = /v[ií]deo|oficial|official|letra|lyric|audio|visualizer|estreno|\bfrom\b|[aá]lbum|\bhd\b|\b4k\b|\bfeat\b|\bft\b/i;
+  const canal = c.a.replace(/\s*-\s*topic$|vevo$/i, '').trim();
   const t = c.t.replace(/[([{【][^)\]}】]*[)\]}】]/g, x => extra.test(x) ? ' ' : x)
-    .replace(/\b(v[ií]deo|audio)\s+(oficial|official)\b|\b(official|oficial)\s+(music\s+)?(video|audio)\b/gi, ' ');
-  let p = t.split(/(?:^|\s+)[-–—](?=\s|$)|\||\/\//).map(x => x.trim()).filter(Boolean);
-  const canal = plano(c.a.replace(/(vevo|- topic)$/i, ''));
-  const resto = p.filter(x => plano(x) !== canal);
-  if (resto.length) p = resto;
-  if (!p.length) return c.t;
-  return /records/i.test(c.a) ? p[0] : p.slice(0, 2).join(' - ');
+    .replace(/\b(v[ií]deo|audio)\s+(oficial|official)\b|\b(official|oficial)\s+(music\s+)?(video|audio)\b/gi, ' ')
+    .replace(/\s(feat|ft)\.?\s.*$/i, '');
+  const p = t.split(/(?:^|\s+)[-–—](?=\s|$)|\||\/\//).map(x => x.trim()).filter(Boolean);
+  if (p.length < 2) return [p[0] || c.t, canal];
+  const k = plano(canal), i = p.findIndex(x => k && plano(x).includes(k));
+  if (i >= 0) return [p[i ? 0 : 1], p[i]];
+  return [p[1], p[0]]; // lo normal en YouTube es "Artista - Título"
 }
+const nombre = c => c.m?.t || partes(c)[0];
+const autores = c => c.m?.a || c.a.replace(/\s*-\s*topic$|vevo$/i, '');
+
+// Pide la ficha real (título, artistas y portada del álbum) una sola vez por canción
+const fichas = {};
+function ficha(c) {
+  if (!c || c.m !== undefined || fichas[c.id]) return;
+  const [t, a] = partes(c);
+  const q = new URLSearchParams({ t: c.t, a: c.a, q: `${t} ${a.split(/,| & | x /i)[0]}` });
+  fichas[c.id] = fetch('/api/ficha?' + q).then(r => r.ok ? r.json() : Promise.reject()).then(m => {
+    c.m = m.t ? m : 0;
+    local();
+    if (cola[pos]?.id !== c.id) return;
+    cola[pos].m = c.m;
+    rotulo(cola[pos]);
+    $('#mini').dataset.id = '';
+    estado(andando);
+  }).catch(() => {}).finally(() => delete fichas[c.id]);
+}
+const rotulo = c => $('#ahora').innerHTML = `<b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small>`;
 
 // ───── Misma canción resubida (letra, fondo, video oficial...) ─────
 const palabras = c => new Set(c.t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -119,7 +140,8 @@ function toca(lista, i, mezclando) {
   pos = cola.indexOf(elegida); contada = false;
   const c = cola[pos];
   $('#dock').hidden = false; $('#video').hidden = false; $('#letra').hidden = true;
-  $('#ahora').innerHTML = `<b>${esc(nombre(c))}</b><small>${esc(c.a)}</small>`;
+  rotulo(c);
+  ficha(c); ficha(cola[pos + 1]);
   enLocal = bajadas.some(x => x.id === c.id);
   if (enLocal) { finCruce(); pendiente = null; if (listo) yt.pauseVideo(); suena(c.id); }
   else { audioLocal.pause(); if (!mezclando) { if (listo) { yt.setVolume(A.volumen); cargaVideo(c.id); } else pendiente = c.id; } }
@@ -153,7 +175,7 @@ async function parecidas(artista) {
 const maxPorArtista = (l, max) => { const n = {}; return l.filter(c => (n[c.a] = (n[c.a] || 0) + 1) <= max); };
 
 let semilla = null; // la canción que tú elegiste; de ella salen las siguientes
-function estacion(c) { semilla = c; toca([c], 0); }
+function estacion(c) { semilla = c; azar = false; toca([c], 0); }
 // Si el canal es disquera o de letras, el artista se toma del título
 const artistaDe = c => {
   const a = c.a.replace(/\s*-\s*topic$|vevo$|\bofficial\b|\boficial\b/gi, '').trim();
@@ -190,16 +212,25 @@ window.atras = () => {
 
 const PLAY = 'M8 5v14l11-7z', PAUSA_ = '';
 let PAUSA = 'M6 5h4v14H6zm8 0h4v14h-4z';
+let andando = false;
 function estado(sonando) {
+  andando = sonando;
   if (sonando && !enLocal) audioLocal.pause();
-  if (cola[pos]) { window.App?.estado(nombre(cola[pos]), cola[pos].a, sonando); window.App?.portada?.(cola[pos].id); } // notificación de Android
+  if (cola[pos]) {
+    const c = cola[pos];
+    window.App?.estado(nombre(c), autores(c), sonando);
+    if (c.m?.f && window.App?.caratula) window.App.caratula(c.m.f); else window.App?.portada?.(c.id);
+    marcas();
+  } // notificación de Android
   if (navigator.mediaSession && window.MediaMetadata && cola[pos]) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: nombre(cola[pos]), artist: cola[pos].a, artwork: [{ src: portada(cola[pos]), sizes: '320x180' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: nombre(cola[pos]), artist: autores(cola[pos]), artwork: [{ src: cola[pos].m?.f || portada(cola[pos]) }] });
     navigator.mediaSession.playbackState = sonando ? 'playing' : 'paused';
   }
   $('#play path')?.setAttribute('d', sonando ? PAUSA : PLAY);
 }
-const corazon = () => { $('#gusta').textContent = D.favs.some(f => f.id === cola[pos]?.id) ? '♥' : '♡'; };
+const esFav = () => D.favs.some(f => f.id === cola[pos]?.id);
+const marcas = () => window.App?.marcas?.(esFav(), repite); // corazón y repetir de la notificación
+const corazon = () => { $('#gusta').textContent = esFav() ? '♥' : '♡'; marcas(); };
 const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let antesT = Date.now(), sinGuardar = 0, aviso = '';
 // Partes sin música (intros, créditos), marcadas por la comunidad de SponsorBlock
@@ -268,6 +299,8 @@ document.addEventListener('input', e => { if (e.target.id === 'barra' && (listo 
 
 // Botones de la notificación y de los audífonos
 window.mando = x => {
+  if (x === 'fav') return $('#gusta').click();
+  if (x === 'rep') return $('[data-a=rep]').click();
   if (x.startsWith('seek:')) return (listo || enLocal) && P().seekTo(x.slice(5) / 1000, true);
   if (x === 'sig') return salta(1);
   if (x === 'ant') return salta(-1);
@@ -345,7 +378,7 @@ function filas(canciones, quitar) {
   vistas = canciones;
   if (!canciones.length) return '';
   return `<div class="rejilla">` + canciones.map((c, i) => `<div class="fila"><button class="por" data-a="toca" data-i="${i}" aria-label="Reproducir"><img src="${portada(c)}" alt="" loading="lazy" decoding="async"></button>
-    <button class="t" data-a="toca" data-i="${i}"><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></button>
+    <button class="t" data-a="toca" data-i="${i}"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></button>
     <button data-a="fav" data-i="${i}" aria-label="Favorito">${D.favs.some(f => f.id === c.id) ? '♥' : '♡'}</button>
     <button data-a="${quitar ? 'quita' : 'agrega'}" data-i="${i}" aria-label="${quitar ? 'Quitar de la lista' : 'Agregar a una lista'}">${quitar ? '✕' : '＋'}</button></div>`).join('') + '</div>';
 }
@@ -414,7 +447,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.a, i = +b.dataset.i, c = vistas[i];
   // Canción suelta: se arma una estación a partir de ella. Favoritos, listas y álbumes siguen en su orden
   if (a === 'toca') return ['buscar', 'reciente', 'inicio', ''].includes(location.hash.slice(1)) ? estacion(c) : toca(vistas, i);
-  if (a === 'rep') { repite = !repite; return b.classList.toggle('on', repite); }
+  if (a === 'rep') { repite = !repite; b.classList.toggle('on', repite); return marcas(); }
   if (a === 'gusta') {
     const x = cola[pos], k = D.favs.findIndex(f => f.id === x?.id);
     if (!x) return;
@@ -432,14 +465,13 @@ document.addEventListener('click', async e => {
   if (a === 'gustos') return preguntas();
   if (a === 'disco' || a === 'mezcla') {
     if (!EST.alb?.length) return;
-    azar = a === 'mezcla'; $('[data-a=azar]').classList.toggle('on', azar);
+    azar = a === 'mezcla';
     return toca(EST.alb, azar ? Math.floor(Math.random() * EST.alb.length) : 0);
   }
   if (a === 'todo') return descargaTodo(EST.alb, b);
   if (a === 'cerrar') return $('#dock').classList.remove('full');
   if (a === 'sig') return salta(1);
   if (a === 'ant') return salta(-1);
-  if (a === 'azar') { azar = !azar; return b.classList.toggle('on', azar); }
   if (a === 'video' && !$('#dock').classList.contains('full')) return $('#dock').classList.add('full');
   if (a === 'pausa' || a === 'video') { if (listo || enLocal) P().getPlayerState() === 1 ? P().pauseVideo() : P().playVideo(); return; }
   if (a === 'tema') { const d = document.documentElement.dataset; d.theme = d.theme === 'light' ? '' : 'light'; try { localStorage.setItem('tema', d.theme); } catch {} return; }
@@ -456,11 +488,14 @@ document.addEventListener('click', async e => {
     if (!l) return;
     if (!l.c.some(x => x.id === c.id)) l.c.push(c);
   }
-  guarda(); pinta();
+  guarda(); corazon(); pinta();
 });
 
 try { document.documentElement.dataset.theme = localStorage.getItem('tema') || ''; } catch {}
-addEventListener('hashchange', () => { abierta = null; pinta(); });
+addEventListener('hashchange', () => {
+  abierta = null; pinta();
+  const v = $('#view'); v.classList.remove('entra'); void v.offsetWidth; v.classList.add('entra');
+});
 pinta();
 if (!D.gustos) preguntas();
 
@@ -474,7 +509,8 @@ if (previa?.cola?.[previa.pos]) {
   cola = previa.cola; pos = previa.pos; contada = previa.t > 30;
   const c = cola[pos];
   $('#dock').hidden = false;
-  $('#ahora').innerHTML = `<b>${esc(nombre(c))}</b><small>${esc(c.a)}</small>`;
+  rotulo(c);
+  ficha(c);
   $('#tapa').style.backgroundImage = `url(${portada(c)})`;
   $('#barra').max = previa.d || 100; $('#barra').value = previa.t;
   $('#t1').textContent = reloj(previa.t); $('#t2').textContent = reloj(previa.d || 0);

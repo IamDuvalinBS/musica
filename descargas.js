@@ -37,7 +37,7 @@ async function descargar(c, callado) {
   if (ocupado) return alert('Espera a que termine la descarga.');
   if (bajadas.some(x => x.id === c.id)) return alert('Ya está en tus descargas.');
   ocupado = true;
-  boton.disabled = true; boton.textContent = 'Descargando…';
+  boton.disabled = true; boton.classList.add('bajando');
   try {
     const r = await pideAudio(c.id);
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).e || r.status);
@@ -45,13 +45,13 @@ async function descargar(c, callado) {
     if (!audio.size) throw new Error('archivo vacío');
     await (await caches.open(CAJA)).put('/offline/' + c.id, new Response(audio, { headers: { 'content-type': 'audio/mp4' } }));
     window.App?.limpia?.(c.id);
-    bajadas.unshift({ id: c.id, t: c.t, a: c.a }); anota();
+    bajadas.unshift({ id: c.id, t: c.t, a: c.a, m: c.m }); anota();
     navigator.storage?.persist?.();
     if (!callado) alert('Lista. Está en el menú, en Descargas.');
     if (location.hash === '#descargas') pinta();
     return true;
   } catch (e) { if (!callado) alert('No se pudo descargar: ' + e.message); }
-  finally { ocupado = false; boton.disabled = false; boton.textContent = 'Descargar'; }
+  finally { ocupado = false; boton.disabled = false; boton.classList.remove('bajando'); }
 }
 
 let enLocal = false;
@@ -78,7 +78,7 @@ if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => ma
   navigator.mediaSession.setActionHandler(k, f);
 
 function descargas() {
-  return '<h1>Descargas</h1>' + (bajadas.map(c => `<div class="fila"><button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></button><button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`).join('') || '<p>Aún no has descargado nada.</p>');
+  return '<h1>Descargas</h1>' + (bajadas.map(c => `<div class="fila"><button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></button><button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`).join('') || '<p>Aún no has descargado nada.</p>');
 }
 
 document.addEventListener('click', async e => {

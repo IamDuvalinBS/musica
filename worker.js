@@ -200,6 +200,26 @@ export default {
       if (!l.length) l = canales(await porApi(n, 'EgIQAg==').catch(() => null)).slice(0, 12);
       return json(l, 200, l.length ? 86400 : 0);
     }
+    // Título limpio, todos los artistas y portada del álbum original
+    if (url.pathname === '/api/ficha') {
+      const p = k => (url.searchParams.get(k) || '').slice(0, 150);
+      const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+      const titulo = plano(p('t')), todo = plano(p('t') + p('a'));
+      const sirve = x => {
+        const n = plano(x.title_short || x.title), ar = plano(x.artist.name);
+        return n && ar && titulo.includes(n) && todo.includes(ar);
+      };
+      const limpia = p('t').replace(/[([{][^)\]}]*[)\]}]/g, ' ').replace(/[-–—|]/g, ' ');
+      let x;
+      for (const q of [p('q'), limpia]) {
+        if (!q || x) continue;
+        x = (await deezer('search?limit=25&q=' + encodeURIComponent(q))).filter(sirve)
+          .sort((a, b) => (b.title_short || b.title).length - (a.title_short || a.title).length || b.rank - a.rank)[0];
+      }
+      if (!x) return json({}, 200, 3600);
+      const d = await fetch('https://api.deezer.com/track/' + x.id).then(r => r.json()).catch(() => ({}));
+      return json({ t: x.title_short || x.title, a: (d.contributors || [x.artist]).map(c => c.name).join(', '), f: x.album?.cover_big }, 200, 86400);
+    }
     if (url.pathname === '/api/albumes') {
       const d = await deezer('search/album?limit=12&q=' + encodeURIComponent((url.searchParams.get('q') || '').slice(0, 60)));
       return json(d.map(x => ({ id: x.id, t: x.title, a: x.artist.name, f: x.cover_medium })), 200, d.length ? 86400 : 0);

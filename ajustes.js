@@ -1,5 +1,5 @@
 // Ajustes del reproductor (se guardan en este teléfono)
-const A = { volumen: 100, fundido: 0, seguido: false, auto: true, azar: 'variado', wifi: 'auto', datos: 'auto', ahorro: false, relleno: true };
+const A = { volumen: 100, fundido: 0, seguido: false, auto: true, azar: 'variado', wifi: 'auto', datos: 'auto', ahorro: false, relleno: true, anuncios: true };
 try { Object.assign(A, JSON.parse(localStorage.getItem('ajustes'))); } catch {}
 function calidad() {
   const c = navigator.connection, v = c?.type === 'cellular' ? A.datos : A.wifi;
@@ -22,6 +22,8 @@ function ajustes() {
     bloque('Reproducción', llave('relleno', 'Saltar partes sin música', 'Quita intros y créditos cuando están marcados.') + llave('auto', 'Que no pare la música', 'Al acabar tu fila sigo con canciones parecidas.') + llave('seguido', 'Pegar las canciones', 'La siguiente arranca justo antes de que termine la actual.') +
       `<label class="aj col"><span><b>Mezcla suave: <output id="seg">${A.fundido}</output> s</b><small>En 0 queda apagada.</small></span><input type="range" min="0" max="12" value="${A.fundido}" data-aj="fundido"></label>`) +
     bloqueEstilo() +
+    (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.')) : '') +
+    bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial y ajustes. Las descargas no se incluyen.</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
     bloque('Aleatorio', opciones('azar', [['variado', 'No repetir canciones'], ['puro', 'Suerte pura']]));
 }
 document.addEventListener('input', e => {
@@ -32,5 +34,57 @@ document.addEventListener('input', e => {
   try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
   if (k === 'fundido') $('#seg').textContent = A.fundido;
   if (k === 'volumen') { yt?.setVolume?.(A.volumen); audioLocal.volume = A.volumen / 100; }
+  if (k === 'anuncios') window.App?.anuncios?.(A.anuncios);
   calidad(); preparaRelevo();
 });
+window.App?.anuncios?.(A.anuncios);
+
+// ───── Copia en Google Drive (carpeta oculta de la app, no toca tus otros archivos) ─────
+const DRIVE = 'https://www.googleapis.com/auth/drive.appdata', COPIA = 'mambo-copia.json';
+const avisaCopia = t => { const p = document.querySelector('#copiaAviso'); if (p) p.textContent = t; };
+
+function pideToken() {
+  if (window.App?.drive) return new Promise((ok, mal) => {
+    window.driveListo = (token, error) => token ? ok(token) : mal(new Error(error));
+    App.drive();
+  });
+  if (!window.firebase) return Promise.reject(new Error('sin conexión con Google'));
+  const p = new firebase.auth.GoogleAuthProvider();
+  p.addScope(DRIVE);
+  return firebase.auth().signInWithPopup(p).then(r => r.credential.accessToken);
+}
+
+async function copiaDrive(accion) {
+  avisaCopia('Conectando con Google…');
+  const auth = { authorization: 'Bearer ' + await pideToken() };
+  const pide = async (url, extra = {}) => {
+    const r = await fetch('https://www.googleapis.com/' + url, { ...extra, headers: { ...auth, ...extra.headers } });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error?.message || 'error ' + r.status);
+    return r.json();
+  };
+  const { files } = await pide(`drive/v3/files?spaces=appDataFolder&q=name%3D'${COPIA}'&orderBy=modifiedTime%20desc`);
+  let id = files[0]?.id;
+  if (accion === 'guardar') {
+    id ||= (await pide('drive/v3/files', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: COPIA, parents: ['appDataFolder'] }) })).id;
+    await pide(`upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ D, A }) });
+    return avisaCopia('Copia guardada en tu Drive.');
+  }
+  if (!id) return avisaCopia('Todavía no hay ninguna copia en tu Drive.');
+  const copia = await pide(`drive/v3/files/${id}?alt=media`);
+  const uid = D.uid;
+  D = junta(copia.D, D); // junta la copia con lo que ya tienes, sin borrar nada
+  if (uid) D.uid = uid;
+  Object.assign(A, copia.A);
+  try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
+  guarda(); estiloControles(); corazon(); pinta();
+  avisaCopia('Copia restaurada.');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copia]');
+  if (b) copiaDrive(b.dataset.copia).catch(err => avisaCopia('No se pudo: ' + err.message));
+});
+if (window.App?.premiado) {
+  const b = document.querySelector('#apoyar');
+  b.hidden = false;
+  b.addEventListener('click', () => { document.querySelector('#menu').classList.remove('abierto'); App.premiado(); });
+}

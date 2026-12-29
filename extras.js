@@ -50,6 +50,7 @@ setInterval(() => {
   if (!on) $('#letra').hidden = true;
   else if (full && c && (c.id !== cancionLetra || $('#letra').hidden)) cargaLetra();
   if (c && $('#mini').dataset.id !== c.id) { $('#mini').dataset.id = c.id; $('#mini').src = portada(c); }
+  $('#video').classList.toggle('album', !!c?.m?.f);
   const el = $('#letra');
   if (el.hidden || !renglones.length || !$('#dock').classList.contains('full') || document.hidden) return;
   const t = (P()?.getCurrentTime?.() || 0) + desfase;
@@ -93,13 +94,13 @@ function pintaCola() {
   const resto = cola.map((c, k) => k).filter(k => k > pos && k !== i);
   const lista = i < 0 || i === pos ? (abierto ? resto : []) : abierto ? [i, ...resto] : [i];
   const ya = cola[pos], gusta = $('#gusta').textContent;
-  const nueva = abierto + (ya?.id || '') + gusta + lista.map(k => k + cola[k].id).join();
+  const nueva = abierto + (ya?.id || '') + lista.concat(pos).map(k => cola[k]?.m?.f || '').join() + gusta + lista.map(k => k + cola[k].id).join();
   if (nueva === firma) return;
   firma = nueva;
   $('#cola').classList.toggle('abierta', abierto);
-  const actual = abierto && ya ? `<div class="actual"><img src="${esc(portada(ya))}" alt=""><span><b>${esc(nombre(ya))}</b><small>${esc(ya.a)}</small></span><button data-q="fav" aria-label="Favorito">${gusta}</button></div>` : '';
+  const actual = abierto && ya ? `<div class="actual"><img src="${esc(portada(ya))}" alt=""><span><b>${esc(nombre(ya))}</b><small>${esc(autores(ya))}</small></span><button data-q="fav" aria-label="Favorito">${gusta}</button></div>` : '';
   $('#cola').innerHTML = actual + `<div class="cab"><b>${abierto ? 'Cola de reproducción' : 'A continuación...'}</b><button data-q="lista" aria-label="Ver toda la fila">${trazo(abierto ? 'M6 15l6-6 6 6' : 'M4 6h16M4 12h16M4 18h10')}</button></div>` +
-    (lista.map(k => { const c = cola[k]; return `<div class="item"><button class="t" data-q="toca" data-id="${esc(c.id)}"><img src="${esc(portada(c))}" alt="" loading="lazy"><span><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></span></button><button data-q="fuera" data-id="${esc(c.id)}" aria-label="Quitar de la fila">${trazo('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button></div>`; }).join('') || '<p>No hay más canciones.</p>');
+    (lista.map(k => { const c = cola[k]; return `<div class="item"><button class="t" data-q="toca" data-id="${esc(c.id)}"><img src="${esc(portada(c))}" alt="" loading="lazy"><span><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></span></button><button data-q="fuera" data-id="${esc(c.id)}" aria-label="Quitar de la fila">${trazo('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button></div>`; }).join('') || '<p>No hay más canciones.</p>');
 }
 
 // ───── Aprende de lo que saltas, sin castigar un mal día ─────

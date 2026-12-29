@@ -16,9 +16,9 @@ async function reales(url, avisa) {
   }));
   return salida.filter(Boolean);
 }
-const portada = c => `https://i.ytimg.com/vi/${esc(c.id)}/${{ baja: 'default', alta: 'hqdefault' }[A.nivel] || 'mqdefault'}.jpg`;
+const portada = c => c.m?.f ? esc(c.m.f) : `https://i.ytimg.com/vi/${esc(c.id)}/${{ baja: 'default', alta: 'hqdefault' }[A.nivel] || 'mqdefault'}.jpg`;
 const sinRepetir = l => l.filter((c, i) => l.findIndex(x => x.id === c.id) === i);
-const tarjetas = (k, l) => l.map((c, i) => `<button class="disco-card" data-a="estante" data-k="${k}" data-i="${i}"><img src="${portada(c)}" alt="" loading="lazy"><b>${esc(nombre(c))}</b><small>${esc(c.a)}</small></button>`).join('');
+const tarjetas = (k, l) => l.map((c, i) => `<button class="disco-card" data-a="estante" data-k="${k}" data-i="${i}"><img src="${portada(c)}" alt="" loading="lazy"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></button>`).join('');
 
 function inicio() {
   const g = D.gustos || { artistas: [], generos: [] }, h = new Date().getHours();
