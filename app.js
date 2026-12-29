@@ -134,28 +134,37 @@ const pide = async u => { const r = await fetch(u); return r.ok ? r.json() : [];
 // Canciones de artistas parecidos, distintas cada vez
 async function parecidas(artista) {
   if (!artista) return [];
-  const l = revuelve(await pide('/api/similares?mas=1&a=' + encodeURIComponent(artista))).slice(0, 6);
+  const gustos = new Set([...D.hist.map(h => h.a), ...(D.gustos?.artistas || [])].map(x => x.toLowerCase()));
+  const l = revuelve(await pide('/api/similares?mas=1&a=' + encodeURIComponent(artista)))
+    .sort((x, y) => gustos.has(y.a.toLowerCase()) - gustos.has(x.a.toLowerCase())).slice(0, 6);
   return (await Promise.all(l.map(async x => {
     const [v] = await busca(`${x.a} ${x.t}`);
     return v && { id: v.id, t: x.t, a: x.a };
   }))).filter(Boolean);
 }
-// Uno de cada fuente por turno
-const intercala = listas => Array.from({ length: Math.max(0, ...listas.map(l => l.length)) },
-  (x, i) => listas.map(l => l[i]).filter(Boolean)).flat();
 const maxPorArtista = (l, max) => { const n = {}; return l.filter(c => (n[c.a] = (n[c.a] || 0) + 1) <= max); };
 
+let semilla = null; // la canción que tú elegiste; de ella salen las siguientes
+function estacion(c) { semilla = c; toca([c], 0); }
+// Si el canal es disquera o de letras, el artista se toma del título
+const artistaDe = c => {
+  const a = c.a.replace(/\s*-\s*topic$|vevo$|\bofficial\b|\boficial\b/gi, '').trim();
+  return /records|music|m[uú]sica|hype|lyrics|letras/i.test(a) ? c.t.split(/\s*[-–—|]\s+/)[0].replace(/[([].*/, '').trim() : a;
+};
+
 async function trae_mas() {
-  const lista = cola, c = lista[pos];
+  const lista = cola, c = lista.includes(semilla) ? semilla : lista[pos];
   pidiendo = lista;
   try {
     const ya = [...lista, ...D.hist];
-    // Lo que acaba de sonar + otro artista de los que tú escuchas
-    const tuyos = [...new Set([...D.hist.map(h => h.a), ...(D.gustos?.artistas || [])])].filter(a => a && a !== c.a);
-    const fuentes = await Promise.all([pide('/api/mix?f=2&v=' + c.id), parecidas(c.a), parecidas(revuelve(tuyos.slice(0, 15))[0])]
-      .map(p => p.catch(() => [])));
-    let nuevas = maxPorArtista(unicas(intercala(fuentes), ya), 2);
-    if (!nuevas.length) nuevas = unicas(await pide('/api/buscar?v=3&q=' + encodeURIComponent(c.a || c.t)), ya);
+    const mezclaDe = async x => unicas(await pide('/api/mix?f=2&v=' + x.id).catch(() => []), ya);
+    let [mix, otras] = await Promise.all([mezclaDe(c), parecidas(artistaDe(c)).catch(() => [])]);
+    if (!mix.length && lista[pos] !== c) mix = await mezclaDe(lista[pos]);
+    // Dos del mix de tu canción por cada una de un artista parecido
+    const pares = Array.from({ length: Math.ceil(mix.length / 2) }, (x, k) => mix.slice(k * 2, k * 2 + 2));
+    const turnos = Array.from({ length: Math.max(pares.length, otras.length) }, (x, k) => [...(pares[k] || []), otras[k]].filter(Boolean));
+    let nuevas = maxPorArtista(unicas(turnos.flat(), ya), 2);
+    if (!nuevas.length) nuevas = unicas(await pide('/api/buscar?v=3&q=' + encodeURIComponent(artistaDe(c) || c.t)), ya);
     if (cola === lista) cola.push(...nuevas);
   } catch {} finally { if (pidiendo === lista) pidiendo = false; }
 }
@@ -368,7 +377,8 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const a = b.dataset.a, i = +b.dataset.i, c = vistas[i];
-  if (a === 'toca') return location.hash === '#buscar' ? toca([c], 0) : toca(vistas, i);
+  // Canción suelta: se arma una estación a partir de ella. Favoritos, listas y álbumes siguen en su orden
+  if (a === 'toca') return ['buscar', 'reciente', 'inicio', ''].includes(location.hash.slice(1)) ? estacion(c) : toca(vistas, i);
   if (a === 'rep') { repite = !repite; return b.classList.toggle('on', repite); }
   if (a === 'gusta') {
     const x = cola[pos], k = D.favs.findIndex(f => f.id === x?.id);
@@ -379,7 +389,7 @@ document.addEventListener('click', async e => {
   if (a === 'menu' || a === 'cierra') return $('#menu').classList.toggle('abierto', a === 'menu');
   if (['cuenta', 'gustos', 'tema'].includes(a)) $('#menu').classList.remove('abierto');
   if (a === 'cuenta') return cuenta();
-  if (a === 'estante') return toca(EST[b.dataset.k], i);
+  if (a === 'estante') return A.auto ? estacion(EST[b.dataset.k][i]) : toca(EST[b.dataset.k], i);
   if (a === 'sugerida') {
     const f = $('form[data-f=buscar]');
     f.v.value = b.dataset.q; return f.requestSubmit();
