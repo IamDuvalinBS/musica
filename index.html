@@ -27,11 +27,13 @@
   <input id="barra" type="range" min="0" max="100" value="0" aria-label="Avance">
   <div class="tiempos"><span id="t1">0:00</span><span id="t2">0:00</span></div>
   <div class="ctl"><button data-a="azar" aria-label="Aleatorio"><svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z"/></svg></button><button data-a="ant" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button><button data-a="pausa" id="play" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button data-a="sig" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M6 18l8.500-6L6 6zM16 6v12h2V6z"/></svg></button><button data-a="rep" aria-label="Repetir"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button></div>
-  <button id="prox" data-a="sig"></button>
-  <button data-a="letra">Letra</button>
+  <div id="cola"></div>
+  <img id="mini" alt="" hidden>
+  <button data-q="ver" id="ver">Ver letra</button>
   <div id="sync" hidden><button data-des="-0.5">Letra −0.5 s</button><button data-des="0.5">Letra +0.5 s</button></div>
   <button id="bajar" data-d="bajar">Descargar</button>
   <pre id="letra" hidden></pre>
+  <div id="letraBtns"><button data-q="grande">Agrandar letra</button><button data-q="quitar">Quitar letra</button></div>
 </aside>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
