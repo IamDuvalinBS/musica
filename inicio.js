@@ -50,6 +50,7 @@ function inicio() {
     <div class="atajos">${rec.map((c, i) => `<button data-a="estante" data-k="rec" data-i="${i}"><img src="${portada(c)}" alt="" decoding="async"><span>${esc(nombre(c))}</span></button>`).join('')}</div>
     ${top.length > 2 ? `<section><h2>Lo que más escuchas</h2><div class="riel">${tarjetas('top', top)}</div></section>` : ''}
     ${g.artistas.length && !A.ahorro ? '<section><h2>Álbumes para ti</h2><div class="riel" id="albumes"></div></section>' : ''}
+    ${window.App?.lugarAnuncio && A.anuncios ? '<div id="huecoAnuncio" style="height:50px;margin-top:20px"></div>' : ''}
     ${filasInicio.map(([t], n) => `<section><h2>${esc(t)}</h2><div class="riel" id="est${n}"><p>Cargando…</p></div></section>`).join('')}
     <button data-a="gustos">Cambiar mis gustos</button>`;
 }

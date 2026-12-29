@@ -88,3 +88,17 @@ if (window.App?.premiado) {
   b.hidden = false;
   b.addEventListener('click', () => { document.querySelector('#menu').classList.remove('abierto'); App.premiado(); });
 }
+
+// Le dice a la app dónde dibujar el banner (es nativo, va encima de la web)
+let lugarPrevio = '';
+function avisaLugar() {
+  if (!window.App?.lugarAnuncio) return;
+  const hueco = document.querySelector('#huecoAnuncio'), dock = document.querySelector('#dock');
+  const tapado = document.querySelector('#menu.abierto, #alta, #dock.full, #cola.abierta, #ttVisor');
+  const y = hueco && !tapado ? hueco.getBoundingClientRect().top + scrollY : -1;
+  const tope = (dock.hidden ? document.querySelector('nav') : dock).getBoundingClientRect().top;
+  const marca = `${Math.round(y)} ${Math.round(tope)}`;
+  if (marca !== lugarPrevio) { lugarPrevio = marca; App.lugarAnuncio(y, tope); }
+}
+setInterval(avisaLugar, 200);
+document.addEventListener('click', () => setTimeout(avisaLugar));
