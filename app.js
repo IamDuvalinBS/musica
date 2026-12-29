@@ -73,7 +73,14 @@ addEventListener('visibilitychange', () => { desde = 0; });
 const quedanNuevas = () => cola.filter((c, i) => i !== pos && hace(c) < 0).length;
 const sinRepe = () => A.azar === 'variado';
 const atras = []; // lo que ya pasó, para que Anterior sí regrese
+let anunciada = {};
 function siguiente(d) {
+  if (d < 0) return elige(d);
+  const k = [cola[pos]?.id, cola.length, azar, A.azar].join();
+  if (anunciada.k !== k) anunciada = { k, i: elige(d) };
+  return anunciada.i;
+}
+function elige(d) {
   const n = cola.length;
   if (!azar && (!sinRepe() || d < 0)) return (pos + d + n) % n;
   // En orden a partir de la actual
@@ -179,7 +186,8 @@ window.atras = () => {
   return true;
 };
 
-const PLAY = 'M8 5v14l11-7z', PAUSA = 'M6 5h4v14H6zm8 0h4v14h-4z';
+const PLAY = 'M8 5v14l11-7z', PAUSA_ = '';
+let PAUSA = 'M6 5h4v14H6zm8 0h4v14h-4z';
 function estado(sonando) {
   if (sonando && !enLocal) audioLocal.pause();
   if (cola[pos]) { window.App?.estado(nombre(cola[pos]), cola[pos].a, sonando); window.App?.portada?.(cola[pos].id); } // notificación de Android
@@ -408,17 +416,7 @@ document.addEventListener('click', async e => {
   if (a === 'video' && !$('#dock').classList.contains('full')) return $('#dock').classList.add('full');
   if (a === 'pausa' || a === 'video') { if (listo || enLocal) P().getPlayerState() === 1 ? P().pauseVideo() : P().playVideo(); return; }
   if (a === 'tema') { const d = document.documentElement.dataset; d.theme = d.theme === 'light' ? '' : 'light'; try { localStorage.setItem('tema', d.theme); } catch {} return; }
-  if (a === 'letra') {
-    const s = cola[pos], el = $('#letra');
-    if (!el.hidden || !s) return void (el.hidden = true);
-    el.hidden = false; el.textContent = 'Buscando letra…';
-    const q = s.t.replace(/[([][^)\]]*[)\]]/g, '') + (s.t.includes(' - ') ? '' : ' ' + s.a);
-    try {
-      const d = await (await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q.trim()))).json();
-      if (cola[pos] === s) el.textContent = d.find(x => x.plainLyrics)?.plainLyrics || 'No encontré la letra.';
-    } catch { el.textContent = 'No se pudo cargar la letra.'; }
-    return;
-  }
+  if (a === 'letra') return alternaLetra();
   if (a === 'abre') abierta = i;
   if (a === 'volver') abierta = null;
   if (a === 'borra') { if (!confirm('¿Borrar esta lista?')) return; D.listas.splice(abierta, 1); abierta = null; }
