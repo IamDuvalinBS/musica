@@ -213,3 +213,7 @@ button:active,nav a:active,.tabs a:active,.disco-card:active{scale:.95}
 .velo:active,#tapa:active{scale:1}
 .ahorro #view,.ahorro #dock.full,.ahorro #cola,.ahorro #menu .panel>*{animation:none!important}
 @media (prefers-reduced-motion:reduce){#view,#dock.full,#cola,#menu .panel>*,#bajar{animation:none!important}.panel,.velo{transition:none}}
+
+/* Secciones de Ajustes */
+a.seccion{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;text-decoration:none}
+a.seccion span{display:flex;flex-direction:column;gap:4px}a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opacity:.5}

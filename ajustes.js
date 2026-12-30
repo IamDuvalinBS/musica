@@ -15,16 +15,24 @@ function ajustes() {
   const opciones = (k, l) => `<div class="opc">${l.map(([v, t]) => `<label><span>${t}</span><input type="radio" name="${k}" data-aj="${k}" value="${v}" ${A[k] == v ? 'checked' : ''}></label>`).join('')}</div>`;
   const niveles = [['auto', 'Automática'], ['baja', 'Baja'], ['normal', 'Normal'], ['alta', 'Alta']];
   const bloque = (t, h) => `<section class="caja"><h2>${t}</h2>${h}</section>`;
-  return `<h1>Ajustes</h1>` +
-    bloque('Calidad con wifi', '<p>Afecta portadas y extras. La del audio y video la decide YouTube.</p>' + opciones('wifi', niveles)) +
-    bloque('Calidad con datos móviles', '<p>Baja quita recomendaciones y mezcla para gastar menos.</p>' + opciones('datos', niveles)) +
-    bloque('Volumen', opciones('volumen', [[40, 'Suave'], [70, 'Medio'], [100, 'Fuerte']])) +
-    bloque('Reproducción', llave('relleno', 'Saltar partes sin música', 'Quita intros y créditos cuando están marcados.') + llave('auto', 'Que no pare la música', 'Al acabar tu fila sigo con canciones parecidas.') + llave('seguido', 'Pegar las canciones', 'La siguiente arranca justo antes de que termine la actual.') +
-      `<label class="aj col"><span><b>Mezcla suave: <output id="seg">${A.fundido}</output> s</b><small>En 0 queda apagada.</small></span><input type="range" min="0" max="12" value="${A.fundido}" data-aj="fundido"></label>`) +
-    bloqueEstilo() +
-    (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.')) : '') +
-    bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
-    bloque('Aleatorio', opciones('azar', [['variado', 'No repetir canciones'], ['puro', 'Suerte pura']]));
+  const secciones = {
+    sonido: ['Sonido y reproducción', 'Volumen, mezcla, aleatorio', () =>
+      bloque('Volumen', opciones('volumen', [[40, 'Suave'], [70, 'Medio'], [100, 'Fuerte']])) +
+      bloque('Reproducción', llave('relleno', 'Saltar partes sin música', 'Quita intros y finales cuando están marcados.') + llave('auto', 'Que no pare la música', 'Al acabar tu fila sigo con canciones parecidas.') + llave('seguido', 'Pegar las canciones', 'La siguiente arranca justo antes de que termine la actual.') +
+        `<label class="aj col"><span><b>Mezcla suave: <output id="seg">${A.fundido}</output> s</b><small>En 0 queda apagada.</small></span><input type="range" min="0" max="12" value="${A.fundido}" data-aj="fundido"></label>`) +
+      bloque('Aleatorio', opciones('azar', [['variado', 'No repetir canciones'], ['puro', 'Suerte pura']]))],
+    datos: ['Calidad y datos', 'Wifi y datos móviles', () =>
+      bloque('Calidad con wifi', '<p>Afecta portadas y extras. La del audio y video la decide YouTube.</p>' + opciones('wifi', niveles)) +
+      bloque('Calidad con datos móviles', '<p>Baja quita recomendaciones y mezcla para gastar menos.</p>' + opciones('datos', niveles))],
+    estilo: ['Apariencia', 'Botones e icono', () => bloqueEstilo()],
+    gustos: ['Mis gustos', 'Artistas, géneros e idioma', () => bloque('Mis gustos', '<p>Con esto armo tus recomendaciones.</p><p><button class="pri" data-a="gustos">Cambiar mis gustos</button></p>')],
+    cuenta: ['Copias y anuncios', 'Google Drive y publicidad', () =>
+      bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
+      (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.')) : '')],
+  };
+  const s = secciones[location.hash.split('-')[1]];
+  if (s) return `<p><a href="#ajustes">‹ Ajustes</a></p><h1>${s[0]}</h1>` + s[2]();
+  return '<h1>Ajustes</h1>' + Object.entries(secciones).map(([k, [t, d]]) => `<a class="caja seccion" href="#ajustes-${k}"><span><b>${t}</b><small>${d}</small></span><i>›</i></a>`).join('');
 }
 document.addEventListener('input', e => {
   const k = e.target.dataset.aj;

@@ -230,6 +230,19 @@ async function albumYtm(id) {
   })).filter(x => x.id && x.t);
 }
 
+// Letra oficial de YouTube Music: con tiempos si los tiene, si no solo el texto
+async function letraYtm(id) {
+  const j = await ytm('next', { videoId: id });
+  const pagina = junta(j, 'browseEndpoint').find(b => b.browseId?.startsWith('MPLY'))?.browseId;
+  if (!pagina) return {};
+  const movil = await ytm('browse', { browseId: pagina, context: { client: { clientName: 'ANDROID_MUSIC', clientVersion: '7.21.50', hl: 'es', gl: 'MX' } } }).catch(() => null);
+  const s = (junta(movil, 'timedLyricsData')[0] || []).map(l => ({ t: +l.cueRange?.startTimeMilliseconds / 1000, x: l.lyricLine || '♪' })).filter(l => l.t >= 0);
+  if (s.length) return { s };
+  const web = await ytm('browse', { browseId: pagina });
+  const p = (junta(web, 'musicDescriptionShelfRenderer')[0]?.description?.runs || []).map(r => r.text).join('');
+  return p ? { p } : {};
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -326,6 +339,12 @@ export default {
       if (!x) return json({}, 200, 3600);
       const d = await fetch('https://api.deezer.com/track/' + x.id).then(r => r.json()).catch(() => ({}));
       return json({ t: x.title_short || x.title, a: (d.contributors || [x.artist]).map(c => c.name).join(', '), f: x.album?.cover_big }, 200, 86400);
+    }
+    if (url.pathname === '/api/letra') {
+      const id = url.searchParams.get('v') || '';
+      if (!/^[\w-]{11}$/.test(id)) return json({}, 400);
+      const l = await letraYtm(id).catch(e => (console.error(e), {}));
+      return json(l, 200, l.s || l.p ? 86400 : 0);
     }
     if (url.pathname === '/api/albumes') {
       const q = (url.searchParams.get('q') || '').slice(0, 60);

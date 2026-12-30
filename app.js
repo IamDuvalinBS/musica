@@ -256,7 +256,9 @@ async function consultaCortes(id) {
   } catch {}
 }
 // Si la canción trae intro sin música, arranca ya después de ella (sin corte a medias)
-const arranque = id => (A.relleno && cortes[id]?.find(([a]) => a < 8)?.[1]) || 0;
+// Los cortes los marca gente voluntaria y a veces están mal: solo se aceptan al principio o al final
+const arranque = id => (A.relleno && cortes[id]?.find(([a, b]) => a < 8 && b - a <= 45)?.[1]) || 0;
+const creible = (a, b, d) => b - a <= 45 && d > 0 && b - a < d * .3 && (a < 8 || b >= d - 6);
 function cargaVideo(id) {
   const pon = () => { if (cola[pos]?.id === id && !enLocal) yt.loadVideoById({ videoId: id, startSeconds: arranque(id) }); };
   if (!A.relleno || cortes[id]) return pon();
@@ -264,7 +266,7 @@ function cargaVideo(id) {
   Promise.race([buscaCortes(id), new Promise(r => setTimeout(r, 1500))]).then(pon);
 }
 function recorta(t, d) {
-  const x = A.relleno && Date.now() - cambio > 2000 && cortes[cola[pos].id]?.find(([a, b]) => t >= a && t < b - 1 && (a >= 8 || t < 1.5)); // una intro ya empezada no se corta
+  const x = A.relleno && Date.now() - cambio > 2000 && cortes[cola[pos].id]?.find(([a, b]) => creible(a, b, d) && t >= a && t < b - 1 && (a >= 8 || t < 1.5)); // una intro ya empezada no se corta
   if (!x) return false;
   if (x[1] < d - 3) P().seekTo(x[1], true);
   else if (repite) P().seekTo(0, true);
@@ -437,7 +439,7 @@ function pinta() {
   let h = '';
   if (p === 'inicio') h = inicio();
   else if (p.startsWith('album-')) h = album(p.slice(6));
-  else if (p === 'ajustes') h = ajustes();
+  else if (p.startsWith('ajustes')) h = ajustes();
   else if (p === 'descargas') h = descargas();
   else if (p === 'tiktok') h = tiktok();
   else if (p === 'estadisticas') h = estadisticas();
