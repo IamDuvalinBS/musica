@@ -46,23 +46,24 @@ async function cargaLetra() {
   try {
     const oficial = await fetch('/api/letra?v=' + c.id).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     if (cancionLetra !== c.id) return;
-    if (oficial.s) return karaoke(oficial.s);
+    const conVideo = !enLocal && videoDe(c.id) !== c.id; // los tiempos oficiales son de la versión de audio
+    if (oficial.s && !conVideo) return karaoke(oficial.s);
     // Sin letra oficial con tiempos: se busca en LRCLIB, pero solo vale si dura lo mismo
-    for (let n = 0; n < 12 && !(P()?.getDuration?.() > 0 && (enLocal || P().getVideoData?.().video_id === c.id)); n++) await new Promise(r => setTimeout(r, 250));
+    for (let n = 0; n < 12 && !(P()?.getDuration?.() > 0 && (enLocal || P().getVideoData?.().video_id === videoDe(c.id))); n++) await new Promise(r => setTimeout(r, 250));
     const dura = P()?.getDuration?.() || 0;
     const q = `${nombre(c)} ${autores(c).split(/,| & | y /)[0]}`;
     const d = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => []);
     if (cancionLetra !== c.id) return;
     // Si el video trae intro o final sin música, la canción real dura menos que el video
-    const sobra = (cortes[c.id] || []).filter(([a, b]) => creible(a, b, dura)).reduce((n, [a, b]) => n + b - a, 0);
+    const sobra = (cortes[videoDe(c.id)] || []).filter(([a, b]) => creible(a, b, dura)).reduce((n, [a, b]) => n + b - a, 0);
     const lejos = x => Math.min(Math.abs(x.duration - dura), Math.abs(x.duration - (dura - sobra)));
     const mejor = d.filter(x => x.syncedLyrics).sort((x, y) => lejos(x) - lejos(y))[0];
     if (mejor && (!dura || lejos(mejor) <= 4)) {
       const corrige = sobra && Math.abs(mejor.duration - (dura - sobra)) < Math.abs(mejor.duration - dura);
-      const inicio = corrige ? arranque(c.id) : 0; // la letra empieza donde empieza la música
+      const inicio = corrige ? arranque(videoDe(c.id)) : 0; // la letra empieza donde empieza la música
       return karaoke(mejor.syncedLyrics.split('\n').map(l => l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/)).filter(Boolean).map(m => ({ t: m[1] * 60 + +m[2] + inicio, x: m[3] || '♪' })));
     }
-    el.textContent = oficial.p || d.find(x => x.plainLyrics)?.plainLyrics || 'No encontré la letra.';
+    el.textContent = oficial.p || oficial.s?.map(l => l.x).join('\n') || d.find(x => x.plainLyrics)?.plainLyrics || 'No encontré la letra.';
   } catch { el.textContent = 'No se pudo cargar la letra.'; }
   function karaoke(l) {
     renglones = l;
@@ -171,7 +172,7 @@ document.addEventListener('click', e => {
   if (q === 'lista') abierto = !abierto;
   if (q === 'fav') $('#gusta').click();
   if (q === 'toca' && k >= 0) toca(cola, k);
-  if (q === 'fuera' && k >= 0 && k !== pos) { cola.splice(k, 1); if (k < pos) pos--; }
+  if (q === 'fuera' && k >= 0 && k !== pos) { quitadas.push(...cola.splice(k, 1)); if (k < pos) pos--; }
   pintaCola();
 });
 

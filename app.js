@@ -59,6 +59,7 @@ function igual(x, y) {
   const a = palabras(x), b = palabras(y), n = Math.min(a.size, b.size);
   return n > 0 && [...a].filter(p => b.has(p)).length / n >= 0.8;
 }
+let quitadas = []; // lo que se borró de la fila: el relleno automático no lo vuelve a poner
 const unicas = (lista, ya = []) => lista.reduce((r, c) => (r.some(x => igual(x, c)) || ya.some(x => igual(x, c)) ? r : [...r, c]), []);
 
 // ───── Reproductor ─────
@@ -78,11 +79,16 @@ const crea = (id, listoYa) => new YT.Player(id, { playerVars: { playsinline: 1, 
     if (e.data === 2) finCruce();
     if (e.data === 1 || e.data === 2) estado(e.data === 1);
   },
-  onError: e => { if (e.target === yt) salta(1); }
+  onError: e => {
+    if (e.target !== yt) return;
+    const c = cola[pos];
+    if (c && A.video && c.v) { c.v = ''; return yt.loadVideoById(c.id); } // el video no deja reproducirse: vuelve al audio
+    salta(1);
+  }
 } });
 const sinSubs = p => ['captions', 'cc'].forEach(m => { p?.setOption?.(m, 'track', {}); p?.unloadModule?.(m); });
 window.onYouTubeIframeAPIReady = () => {
-  yt = crea('yt', () => { listo = true; yt.setVolume(A.volumen); if (pendiente) yt.loadVideoById(pendiente); else if (previa && cola.length) yt.cueVideoById(cola[pos].id, previa.t); });
+  yt = crea('yt', () => { listo = true; yt.setVolume(A.volumen); if (pendiente) yt.loadVideoById(pendiente); else if (previa && cola.length) yt.cueVideoById(videoDe(cola[pos].id), previa.t); });
 };
 const conMezcla = () => !A.ahorro && (A.fundido > 0 || A.seguido);
 function preparaRelevo() {
@@ -126,7 +132,7 @@ function cruzar() {
   const i = siguiente(1), viejo = yt, dura = Math.max(A.fundido, 1) * 1000, pedido = Date.now();
   let inicio = 0;
   yt = otro; otro = viejo;
-  yt.setVolume(A.fundido ? 0 : A.volumen); yt.loadVideoById({ videoId: cola[i].id, startSeconds: arranque(cola[i].id) });
+  yt.setVolume(A.fundido ? 0 : A.volumen); yt.loadVideoById({ videoId: videoDe(cola[i].id), startSeconds: arranque(videoDe(cola[i].id)) });
   yt.getIframe().classList.remove('espera'); viejo.getIframe().classList.add('espera');
   toca(cola, i, true);
   cruce = setInterval(() => {
@@ -153,7 +159,7 @@ function toca(lista, i, mezclando) {
   else { audioLocal.pause(); if (!mezclando) { if (listo) { yt.setVolume(A.volumen); cargaVideo(c.id); } else pendiente = c.id; } }
   preparaRelevo();
   buscaCortes(c.id);
-  if (cola[pos + 1]) buscaCortes(cola[pos + 1].id); // la siguiente ya queda consultada
+  if (cola[pos + 1]) buscaClip(cola[pos + 1]).then(() => cola[pos + 1] && buscaCortes(videoDe(cola[pos + 1].id))); // la siguiente ya queda consultada
   D.hist = [c, ...D.hist].slice(0, 500); if (A.recientes) D.rec = [c, ...(D.rec || []).filter(x => x.id !== c.id)].slice(0, A.cuantos); guarda();
   corazon(); estado(true);
   if (A.auto && (pos >= cola.length - 3 || (sinRepe() && quedanNuevas() < 3))) rellena();
@@ -181,7 +187,7 @@ async function parecidas(artista) {
 const maxPorArtista = (l, max) => { const n = {}; return l.filter(c => (n[c.a] = (n[c.a] || 0) + 1) <= max); };
 
 let semilla = null; // la canción que tú elegiste; de ella salen las siguientes
-function estacion(c) { semilla = c; azar = false; toca([c], 0); }
+function estacion(c) { quitadas = []; semilla = c; azar = false; toca([c], 0); }
 // Si el canal es disquera o de letras, el artista se toma del título
 const artistaDe = c => {
   const a = c.a.replace(/\s*-\s*topic$|vevo$|\bofficial\b|\boficial\b/gi, '').trim();
@@ -192,7 +198,7 @@ async function trae_mas() {
   const lista = cola, c = lista.includes(semilla) ? semilla : lista[pos];
   pidiendo = lista;
   try {
-    const ya = [...lista, ...D.hist];
+    const ya = [...lista, ...D.hist, ...quitadas];
     const mezclaDe = async x => unicas(await pide('/api/mix?f=3&v=' + x.id).catch(() => []), ya);
     let [mix, otras] = await Promise.all([mezclaDe(c), parecidas(artistaDe(c)).catch(() => [])]);
     if (!mix.length && lista[pos] !== c) mix = await mezclaDe(lista[pos]);
@@ -202,11 +208,11 @@ async function trae_mas() {
     let nuevas = maxPorArtista(unicas(turnos.flat(), ya), 2);
     // Si casi todo ya lo oíste y quedan pocas, se permiten más del mismo artista y algunas repetidas de antes
     if (nuevas.length < 10) {
-      const masMix = unicas(await pide('/api/mix?f=3&v=' + c.id).catch(() => []), [...lista, ...D.hist.slice(0, 30), ...nuevas]);
+      const masMix = unicas(await pide('/api/mix?f=3&v=' + c.id).catch(() => []), [...lista, ...D.hist.slice(0, 30), ...quitadas, ...nuevas]);
       nuevas = [...nuevas, ...maxPorArtista(masMix, 5)].slice(0, 15);
     }
     if (!nuevas.length) nuevas = unicas(await pide('/api/buscar?v=3&q=' + encodeURIComponent(artistaDe(c) || c.t)), ya);
-    if (cola === lista) cola.push(...nuevas);
+    if (cola === lista) cola.push(...unicas(nuevas, quitadas));
   } catch {} finally { if (pidiendo === lista) pidiendo = false; }
 }
 
@@ -264,14 +270,30 @@ async function consultaCortes(id) {
 // Los cortes los marca gente voluntaria y a veces están mal: solo se aceptan al principio o al final
 const arranque = id => (A.relleno && cortes[id]?.find(([a, b]) => a < 8 && b - a <= 45)?.[1]) || 0;
 const creible = (a, b, d) => b - a <= 45 && d > 0 && b - a < d * .3 && (a < 8 || b >= d - 6);
+// La versión con video de una canción; c.v queda guardado ('' = no tiene)
+const videoDe = id => (A.video && cola.find(x => x.id === id)?.v) || id;
+async function buscaClip(c) {
+  if (!A.video || !c || c.v !== undefined || !c.m?.f?.includes('googleusercontent')) return;
+  const q = new URLSearchParams({ q: `${nombre(c)} ${autores(c).split(/,| & | y /)[0]} video oficial`, t: nombre(c) });
+  try {
+    const r = await Promise.race([fetch('/api/clip?' + q), new Promise((_, mal) => setTimeout(mal, 2500))]);
+    c.v = (await r.json()).id || '';
+  } catch {}
+}
 function cargaVideo(id) {
-  const pon = () => { if (cola[pos]?.id === id && !enLocal) yt.loadVideoById({ videoId: id, startSeconds: arranque(id) }); };
-  if (!A.relleno || cortes[id]) return pon();
+  const sigue = () => cola[pos]?.id === id && !enLocal;
+  const pon = v => { if (sigue()) yt.loadVideoById({ videoId: v, startSeconds: arranque(v) }); };
+  const conCortes = () => {
+    const v = videoDe(id);
+    if (!A.relleno || cortes[v]) return pon(v);
+    Promise.race([buscaCortes(v), new Promise(r => setTimeout(r, 1500))]).then(() => pon(v));
+  };
+  const c = cola.find(x => x.id === id);
   yt.pauseVideo(); // que no siga sonando la anterior mientras se consulta
-  Promise.race([buscaCortes(id), new Promise(r => setTimeout(r, 1500))]).then(pon);
+  buscaClip(c).then(() => sigue() && conCortes());
 }
 function recorta(t, d) {
-  const x = A.relleno && Date.now() - cambio > 2000 && cortes[cola[pos].id]?.find(([a, b]) => creible(a, b, d) && t >= a && t < b - 1 && (a >= 8 || t < 1.5)); // una intro ya empezada no se corta
+  const x = A.relleno && Date.now() - cambio > 2000 && cortes[videoDe(cola[pos].id)]?.find(([a, b]) => creible(a, b, d) && t >= a && t < b - 1 && (a >= 8 || t < 1.5)); // una intro ya empezada no se corta
   if (!x) return false;
   if (x[1] < d - 3) P().seekTo(x[1], true);
   else if (repite) P().seekTo(0, true);
