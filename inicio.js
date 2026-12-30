@@ -72,7 +72,7 @@ function inicio() {
   const filasInicio = [
     g.artistas.length && ['De tus artistas', mios],
     ...g.generos.slice(0, 2).map(x => [x, () => busca(`${x} ${g.idioma || ''}`)]),
-    rec[0] && [`Porque escuchaste ${rec[0].t}`, () => trae('/api/mix?f=2&v=' + rec[0].id)],
+    rec[0] && [`Porque escuchaste ${rec[0].t}`, () => trae('/api/mix?f=3&v=' + rec[0].id)],
     ...base.map(a => [`Parecido a ${a}`, () => reales('/api/similares?a=' + encodeURIComponent(a))]),
     ['Popular ahora', () => reales('/api/populares')]
   ].filter(x => x && !A.ahorro);

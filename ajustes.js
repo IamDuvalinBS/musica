@@ -10,6 +10,13 @@ function calidad() {
 calidad();
 navigator.connection?.addEventListener?.('change', calidad);
 
+const DIBUJOS = {
+  sonido: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11',
+  datos: 'M2.500 9a14 14 0 0 1 19 0M6 12.500a9 9 0 0 1 12 0M9.500 16a4 4 0 0 1 5 0M12 19.500h.01',
+  estilo: 'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200s0-2.300 1.500-2.300h2.500c2 0 3.500-1.500 3.500-4C21 7 17 3 12 3zM7.500 11h.01M10 7.500h.01M14.500 7.500h.01',
+  gustos: 'M12 3l2.500 6.500L21 12l-6.500 2.500L12 21l-2.500-6.500L3 12l6.500-2.500z',
+  cuenta: 'M7 18h10a4 4 0 0 0 .500-8 6 6 0 0 0-11.500 1A3.500 3.500 0 0 0 7 18zM12 11v4m-2-2 2 2 2-2',
+};
 function ajustes() {
   const llave = (k, t, d) => `<label class="aj"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" role="switch" data-aj="${k}" ${A[k] ? 'checked' : ''}></label>`;
   const opciones = (k, l) => `<div class="opc">${l.map(([v, t]) => `<label><span>${t}</span><input type="radio" name="${k}" data-aj="${k}" value="${v}" ${A[k] == v ? 'checked' : ''}></label>`).join('')}</div>`;
@@ -24,15 +31,16 @@ function ajustes() {
     datos: ['Calidad y datos', 'Wifi y datos móviles', () =>
       bloque('Calidad con wifi', '<p>Afecta portadas y extras. La del audio y video la decide YouTube.</p>' + opciones('wifi', niveles)) +
       bloque('Calidad con datos móviles', '<p>Baja quita recomendaciones y mezcla para gastar menos.</p>' + opciones('datos', niveles))],
-    estilo: ['Apariencia', 'Botones e icono', () => bloqueEstilo()],
+    estilo: ['Apariencia', 'Tema, botones e icono', () => bloque('Tema', '<p><button class="pri" data-a="tema">Cambiar claro u oscuro</button></p>') + bloqueEstilo()],
     gustos: ['Mis gustos', 'Artistas, géneros e idioma', () => bloque('Mis gustos', '<p>Con esto armo tus recomendaciones.</p><p><button class="pri" data-a="gustos">Cambiar mis gustos</button></p>')],
     cuenta: ['Copias y anuncios', 'Google Drive y publicidad', () =>
       bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
-      (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.')) : '')],
+      (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.') +
+        '<p><button class="pri" data-apoyar>Apoyar viendo un anuncio</button></p>') : '')],
   };
   const s = secciones[location.hash.split('-')[1]];
   if (s) return `<p><a href="#ajustes">‹ Ajustes</a></p><h1>${s[0]}</h1>` + s[2]();
-  return '<h1>Ajustes</h1>' + Object.entries(secciones).map(([k, [t, d]]) => `<a class="caja seccion" href="#ajustes-${k}"><span><b>${t}</b><small>${d}</small></span><i>›</i></a>`).join('');
+  return '<h1>Ajustes</h1>' + Object.entries(secciones).map(([k, [t, d]]) => `<a class="seccion" href="#ajustes-${k}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${DIBUJOS[k]}"/></svg><span><b>${t}</b><small>${d}</small></span><i>›</i></a>`).join('');
 }
 document.addEventListener('input', e => {
   const k = e.target.dataset.aj;
@@ -91,11 +99,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-copia]');
   if (b) copiaDrive(b.dataset.copia).catch(err => avisaCopia('No se pudo: ' + err.message));
 });
-if (window.App?.premiado) {
-  const b = document.querySelector('#apoyar');
-  b.hidden = false;
-  b.addEventListener('click', () => { document.querySelector('#menu').classList.remove('abierto'); App.premiado(); });
-}
+document.addEventListener('click', e => { if (e.target.closest('[data-apoyar]')) window.App?.premiado?.(); });
 
 // Le dice a la app dónde dibujar el banner (es nativo, va encima de la web)
 let lugarPrevio = '';

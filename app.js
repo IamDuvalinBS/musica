@@ -193,13 +193,18 @@ async function trae_mas() {
   pidiendo = lista;
   try {
     const ya = [...lista, ...D.hist];
-    const mezclaDe = async x => unicas(await pide('/api/mix?f=2&v=' + x.id).catch(() => []), ya);
+    const mezclaDe = async x => unicas(await pide('/api/mix?f=3&v=' + x.id).catch(() => []), ya);
     let [mix, otras] = await Promise.all([mezclaDe(c), parecidas(artistaDe(c)).catch(() => [])]);
     if (!mix.length && lista[pos] !== c) mix = await mezclaDe(lista[pos]);
     // Dos del mix de tu canción por cada una de un artista parecido
     const pares = Array.from({ length: Math.ceil(mix.length / 2) }, (x, k) => mix.slice(k * 2, k * 2 + 2));
     const turnos = Array.from({ length: Math.max(pares.length, otras.length) }, (x, k) => [...(pares[k] || []), otras[k]].filter(Boolean));
     let nuevas = maxPorArtista(unicas(turnos.flat(), ya), 2);
+    // Si casi todo ya lo oíste y quedan pocas, se permiten más del mismo artista y algunas repetidas de antes
+    if (nuevas.length < 10) {
+      const masMix = unicas(await pide('/api/mix?f=3&v=' + c.id).catch(() => []), [...lista, ...D.hist.slice(0, 30), ...nuevas]);
+      nuevas = [...nuevas, ...maxPorArtista(masMix, 5)].slice(0, 15);
+    }
     if (!nuevas.length) nuevas = unicas(await pide('/api/buscar?v=3&q=' + encodeURIComponent(artistaDe(c) || c.t)), ya);
     if (cola === lista) cola.push(...nuevas);
   } catch {} finally { if (pidiendo === lista) pidiendo = false; }

@@ -243,6 +243,16 @@ async function letraYtm(id) {
   return p ? { p } : {};
 }
 
+// Radio de YouTube Music: unas 50 canciones parecidas, con su portada
+async function radioYtm(id) {
+  const j = await ytm('next', { videoId: id, playlistId: 'RDAMVM' + id, isAudioOnly: true });
+  return junta(j, 'playlistPanelVideoRenderer').map(x => {
+    const runs = x.longBylineText?.runs || [], todos = runs.map(r => r.text).join('').split(' • ')[0].trim();
+    const t = texto(x.title), f = foto(x.thumbnail);
+    return { id: x.videoId, t, a: runs[0]?.text || todos, m: f && todos ? { t, a: todos, f } : undefined };
+  }).filter(x => x.id && x.id !== id && x.t && x.a).slice(0, 30);
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -290,6 +300,8 @@ export default {
     if (url.pathname === '/api/mix') {
       const id = url.searchParams.get('v') || '';
       if (!/^[\w-]{11}$/.test(id)) return json([], 400);
+      const radio = await radioYtm(id).catch(e => (console.error(e), []));
+      if (radio.length >= 5) return json(radio, 200, 21600);
       return json(await mezcla(id).catch(() => []));
     }
     if (url.pathname === '/api/sugiere') {
