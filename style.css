@@ -218,3 +218,10 @@ button:active,nav a:active,.tabs a:active,.disco-card:active{scale:.95}
 a.seccion{display:flex;align-items:center;gap:18px;padding:17px 4px;color:inherit;text-decoration:none}
 a.seccion .ic{width:26px;height:26px}a.seccion span{flex:1;display:flex;flex-direction:column;gap:3px}
 a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opacity:.5}
+
+/* La línea que se canta crece suave y la anterior se achica (con transform no brinca el texto) */
+#letra.karaoke{font-size:28px}#dock.full.grande #letra.karaoke{font-size:34px}
+.karaoke p{transform:scale(.8);transform-origin:left center;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .45s,filter .45s}
+.karaoke p.on{transform:scale(1)}
+.ahorro .karaoke p,.ahorro .karaoke p.on{transition:none}
+@media (prefers-reduced-motion:reduce){.karaoke p{transition:none}}
