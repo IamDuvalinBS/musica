@@ -177,6 +177,47 @@ async function respaldo(req, env, url) {
   return new Response(new Uint8Array(fila.datos), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } });
 }
 
+// ───── Álbumes de YouTube Music: ya traen el video de cada canción ─────
+const SOLO_ALBUMES = 'EgWKAQIYAWoKEAkQBRAKEAMQBA%3D%3D';
+async function ytm(ruta, cuerpo) {
+  const r = await fetch(`https://music.youtube.com/youtubei/v1/${ruta}?prettyPrint=false`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'https://music.youtube.com' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20261201.01.00', hl: 'es', gl: 'MX' } }, ...cuerpo })
+  });
+  if (!r.ok) throw new Error('ytm ' + r.status);
+  return r.json();
+}
+// Junta todos los bloques con ese nombre, estén donde estén
+function junta(o, clave, salida = []) {
+  if (!o || typeof o !== 'object') return salida;
+  if (o[clave]) salida.push(o[clave]);
+  else for (const hijo of Object.values(o)) junta(hijo, clave, salida);
+  return salida;
+}
+const columna = (x, i) => x.flexColumns?.[i]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
+const foto = o => (junta(o, 'thumbnails')[0]?.at(-1)?.url || '').replace(/=w\d+-h\d+/, '=w544-h544');
+// De "Álbum • Peso Pluma y Junior H • 2024" saca solo los artistas
+const quienes = runs => {
+  const grupos = runs.map(r => r.text).join('').split(' • ');
+  return (grupos.length > 1 && /^([aá]lbum|sencillo|single|ep)$/i.test(grupos[0]) ? grupos[1] : grupos[0] || '').trim();
+};
+
+async function albumesYtm(q) {
+  const j = await ytm('search', { query: q, params: SOLO_ALBUMES });
+  return junta(j, 'musicResponsiveListItemRenderer').map(x => ({
+    id: x.navigationEndpoint?.browseEndpoint?.browseId, t: columna(x, 0)[0]?.text, a: quienes(columna(x, 1)), f: foto(x.thumbnail)
+  })).filter(x => x.id?.startsWith('MPRE') && x.t && x.f).slice(0, 12);
+}
+async function albumYtm(id) {
+  const j = await ytm('browse', { browseId: id });
+  const cabeza = junta(j, 'musicResponsiveHeaderRenderer')[0];
+  const artista = (cabeza?.straplineTextOne?.runs || []).map(r => r.text).join('');
+  return junta(j, 'musicResponsiveListItemRenderer').map(x => ({
+    id: x.playlistItemData?.videoId, t: columna(x, 0)[0]?.text, a: columna(x, 1).map(r => r.text).join('') || artista
+  })).filter(x => x.id && x.t);
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -275,11 +316,19 @@ export default {
       return json({ t: x.title_short || x.title, a: (d.contributors || [x.artist]).map(c => c.name).join(', '), f: x.album?.cover_big }, 200, 86400);
     }
     if (url.pathname === '/api/albumes') {
-      const d = await deezer('search/album?limit=12&q=' + encodeURIComponent((url.searchParams.get('q') || '').slice(0, 60)));
+      const q = (url.searchParams.get('q') || '').slice(0, 60);
+      const yt = await albumesYtm(q).catch(e => (console.error(e), []));
+      if (yt.length) return json(yt, 200, 86400);
+      const d = await deezer('search/album?limit=12&q=' + encodeURIComponent(q));
       return json(d.map(x => ({ id: x.id, t: x.title, a: x.artist.name, f: x.cover_big })), 200, d.length ? 86400 : 0);
     }
     if (url.pathname === '/api/album') {
-      const id = +url.searchParams.get('id') || 0;
+      const clave = url.searchParams.get('id') || '';
+      if (/^MPRE[\w-]+$/.test(clave)) {
+        const yt = await albumYtm(clave).catch(e => (console.error(e), []));
+        return json(yt, 200, yt.length ? 86400 : 0);
+      }
+      const id = +clave || 0;
       const l = (await deezer(`album/${id}/tracks?limit=50`)).map(cancion);
       return json(l, 200, l.length ? 86400 : 0);
     }
@@ -300,11 +349,14 @@ export default {
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase();
     if (!q) return json({ e: 'Escribe algo para buscar.' }, 400);
     const llave = new Request(`${url.origin}/api/buscar?v=3&q=${encodeURIComponent(q)}`);
-    const guardado = await caches.default.match(llave);
+    // solo=1: búsqueda rápida para las canciones de un álbum (sin la segunda búsqueda)
+    const solo = url.searchParams.has('solo');
+    const propia = solo ? new Request(llave.url + '&solo=1') : llave;
+    const guardado = await caches.default.match(llave) || (solo && await caches.default.match(propia));
     if (guardado) return guardado;
     try {
       const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-      const famosa = deezer('search?limit=25&q=' + encodeURIComponent(q)).then(async l => {
+      const famosa = solo ? Promise.resolve([]) : deezer('search?limit=25&q=' + encodeURIComponent(q)).then(async l => {
         const x = l.filter(x => plano(x.title_short || x.title) === plano(q)).sort((a, b) => b.rank - a.rank)[0];
         return x ? videos(await porApi(`${x.artist.name} ${x.title_short || x.title}`)).slice(0, 3) : [];
       }).catch(() => []);
@@ -322,7 +374,7 @@ export default {
       const extra = await Promise.race([famosa, new Promise(ok => setTimeout(ok, 700, null))]);
       lista = [...new Map([...extra || [], ...lista].map(v => [v.id, v])).values()].slice(0, 15);
       const res = json(lista, 200, lista.length ? (extra ? 21600 : 600) : 0);
-      if (lista.length) ctx.waitUntil(caches.default.put(llave, res.clone()));
+      if (lista.length) ctx.waitUntil(caches.default.put(propia, res.clone()));
       return res;
     } catch (err) {
       console.error(err);

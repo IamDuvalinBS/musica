@@ -5,7 +5,7 @@ if (window.fetch && window.caches) {
   const pideRed = window.fetch.bind(window);
   window.fetch = async (url, opciones) => {
     const horas = typeof url === 'string' && !opciones && url.startsWith('/api/') && HORAS[url.slice(5).split('?')[0]];
-    const memoria = horas && await caches.open('api').catch(() => null);
+    const memoria = horas && await caches.open('api2').catch(() => null);
     if (!memoria) return pideRed(url, opciones);
     const ya = await memoria.match(url);
     if (ya && Date.now() - ya.headers.get('x-hora') < horas * 3600000) return ya;
@@ -17,7 +17,7 @@ if (window.fetch && window.caches) {
     return r;
   };
   // Que no crezca sin fin: borra las más viejas
-  caches.open('api').then(async m => {
+  caches.open('api2').then(async m => {
     const l = await m.keys();
     if (l.length > 800) await Promise.all(l.slice(0, 300).map(k => m.delete(k)));
   }).catch(() => {});
@@ -29,17 +29,29 @@ const GENEROS = ['Corridos tumbados', 'Regional mexicano', 'Reggaetón', 'Pop', 
 const trae = url => memo.get(url) || memo.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject()).catch(() => (memo.delete(url), []))).get(url);
 const busca = q => trae('/api/buscar?v=3&q=' + encodeURIComponent(q));
 // Convierte las canciones de Deezer en videos, 6 a la vez; avisa conforme llegan
+// Un álbum ya cargado se abre al instante la próxima vez (se guardan 30, por 15 días)
+const albumesListos = () => { try { return JSON.parse(localStorage.getItem('albumesListos')) || {}; } catch { return {}; } };
 async function reales(url, avisa) {
+  const esAlbum = url.startsWith('/api/album?'), ya = esAlbum && albumesListos()[url];
+  if (ya && Date.now() - ya.h < 15 * 86400000) return ya.l;
   const lista = await trae(url), salida = [];
   let n = 0;
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: 10 }, async () => {
     while (n < lista.length) {
       const k = n++, x = lista[k];
-      const [v] = await busca(`${x.a} ${x.t}`);
+      // Los álbumes de YouTube Music ya traen el video: no hay que buscarlo
+      if (x.id) { salida[k] = { id: x.id, t: x.t, a: x.a }; avisa?.(salida.filter(Boolean)); continue; }
+      // búsqueda rápida: aquí ya se sabe el artista, no hace falta buscar la versión famosa
+      const [v] = await trae('/api/buscar?v=3&solo=1&q=' + encodeURIComponent(`${x.a} ${x.t}`));
       if (v) { salida[k] = { id: v.id, t: x.t, a: x.a }; avisa?.(salida.filter(Boolean)); }
     }
   }));
-  return salida.filter(Boolean);
+  const listas = salida.filter(Boolean);
+  if (esAlbum && listas.length && listas.length === lista.length) {
+    const todos = Object.entries({ ...albumesListos(), [url]: { l: listas, h: Date.now() } }).sort((a, b) => b[1].h - a[1].h).slice(0, 30);
+    try { localStorage.setItem('albumesListos', JSON.stringify(Object.fromEntries(todos))); } catch {}
+  }
+  return listas;
 }
 const portada = c => c.m?.f ? esc(c.m.f) : `https://i.ytimg.com/vi/${esc(c.id)}/${{ baja: 'default', alta: 'hqdefault' }[A.nivel] || 'mqdefault'}.jpg`;
 const sinRepetir = l => l.filter((c, i) => l.findIndex(x => x.id === c.id) === i);
