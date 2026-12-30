@@ -99,7 +99,7 @@ function descargas() {
   const albumes = {}, sueltas = [];
   for (const c of bajadas) c.al ? (albumes[c.al.id] ||= []).push(c) : sueltas.push(c);
   const grupos = Object.values(albumes).map(l => `<details class="grupo"><summary><img src="${esc(l[0].al.f)}" alt=""><span><b>${esc(l[0].al.t || 'Álbum')}</b><small>${l.length} canciones</small></span><i>›</i></summary>
-    <p><button class="pri" data-d="album" data-id="${esc(l[0].al.id)}">▶ Reproducir álbum</button></p>${l.map(filaBajada).join('')}</details>`).join('');
+    <p><button class="pri" data-d="album" data-id="${esc(l[0].al.id)}">${icono(IC.toca)}Reproducir álbum</button></p>${l.map(filaBajada).join('')}</details>`).join('');
   return '<h1>Descargas</h1>' + (grupos ? '<h2>Álbumes</h2>' + grupos : '') +
     (sueltas.length ? '<h2>Canciones</h2>' + sueltas.map(filaBajada).join('') : '') +
     (bajadas.length ? '' : '<p>No hay descargas en este teléfono.</p>') + porBajar();

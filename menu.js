@@ -8,7 +8,9 @@ function lunes() {
 function cuentaEscucha(c) {
   D.semanas ||= {};
   const s = D.semanas[lunes()] ||= {};
-  (s[c.id] ||= { t: c.t, a: c.a.replace(/VEVO$/i, ''), n: 0 }).n++;
+  const x = s[c.id] ||= { t: c.t, a: c.a.replace(/VEVO$/i, ''), n: 0 };
+  x.m ||= c.m || undefined;
+  x.n++;
   // Las semanas pasadas guardan solo lo más oído, para no llenar la cuenta
   for (const [k, v] of Object.entries(D.semanas))
     if (k !== lunes()) D.semanas[k] = Object.fromEntries(Object.entries(v).sort((a, b) => b[1].n - a[1].n).slice(0, 30));
@@ -24,9 +26,9 @@ function resumen(s) {
   const [id, top] = songs[0];
   const v = n => `${n} ${n === 1 ? 'vez' : 'veces'}`;
   return `<div class="duo">
-    <div class="caja"><small>Artista principal</small><strong>${esc(artista)}</strong><i class="foto" data-art="${esc(artista)}">${esc(artista[0] || '')}</i><small>${v(veces)}</small></div>
-    <div class="caja"><small>Canción principal</small><strong>${esc(nombre(top))}</strong><img src="${portada({ id })}" alt=""><small>${v(top.n)}</small></div></div>
-    <ol class="top">${songs.slice(0, 5).map(([id, c]) => `<li><img src="${portada({ id })}" alt="" loading="lazy"><div><b>${esc(nombre(c))}</b><small>${esc(c.a)}, ${v(c.n)}</small></div></li>`).join('')}</ol>`;
+    <div class="caja"><small>Artista de la semana</small><strong>${esc(artista)}</strong><i class="foto" data-art="${esc(artista)}">${esc(artista[0] || '')}</i><small>${v(veces)}</small></div>
+    <div class="caja"><small>Canción de la semana</small><strong>${esc(nombre(top))}</strong><img src="${portada({ id, m: top.m })}" alt=""><small>${v(top.n)}</small></div></div>
+    <ol class="top">${songs.slice(0, 5).map(([id, c]) => `<li><img src="${portada({ id, m: c.m })}" alt="" loading="lazy"><div><b>${esc(nombre(c))}</b><small>${esc(c.a)}, ${v(c.n)}</small></div></li>`).join('')}</ol>`;
 }
 // Foto del artista; solo se pide para lo que está visible
 async function fotosArtistas() {
@@ -75,15 +77,15 @@ const revisa = new MutationObserver(() => { clearTimeout(turno); turno = setTime
 addEventListener('hashchange', () => document.querySelector('#menu').classList.remove('abierto'));
 
 // ───── Biblioteca ─────
-const portadas4 = l => l.length
-  ? `<span class="mosaico${l.length < 4 ? ' uno' : ''}">${l.slice(0, l.length < 4 ? 1 : 4).map(c => `<img src="${portada(c)}" alt="">`).join('')}</span>`
-  : '<span class="mosaico vacio">♪</span>';
-const botonesLista = () => '<p class="acciones"><button class="pri" data-a="disco">▶ Reproducir</button><button data-a="mezcla">🔀 Mezclar</button></p>';
-const cabecera = (titulo, l, clase = '') => `<header class="heroe ${clase}">${portadas4(l)}<div><h1>${esc(titulo)}</h1><small>${l.length} ${l.length === 1 ? 'canción' : 'canciones'}</small></div></header>`;
+const icono = d => `<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC = { toca: 'M7 4.500v15L19.500 12z', mezcla: 'M3 6h4l10 12h4M3 18h4l3-3.600M14 9.600 17 6h4M18 3l3 3-3 3M18 15l3 3-3 3', bajar: 'M12 4v11m0 0-4.500-4.500M12 15l4.500-4.500M5 20h14' };
+const botonesLista = () => `<p class="acciones"><button class="pri" data-a="disco">${icono(IC.toca)}Reproducir</button><button data-a="mezcla">${icono(IC.mezcla)}Mezclar</button></p>`;
+const cabecera = (titulo, l) => `<div class="titulo"><h1>${esc(titulo)}</h1><small>${l.length} ${l.length === 1 ? 'canción' : 'canciones'}</small></div>`;
+const miniatura = l => `<span class="mosaico">${l[0] ? `<img src="${portada(l[0])}" alt="">` : '♪'}</span>`;
 
 function vistaFavoritos() {
   EST.alb = D.favs;
-  return cabecera('Favoritos', D.favs, 'favs') + (D.favs.length ? botonesLista() + filas(D.favs) : '<p>Toca ♡ en una canción para guardarla aquí.</p>');
+  return cabecera('Favoritos', D.favs) + (D.favs.length ? botonesLista() + filas(D.favs) : '<p>Toca ♡ en una canción para guardarla aquí.</p>');
 }
 function vistaListas() {
   const l = D.listas[abierta];
@@ -93,19 +95,44 @@ function vistaListas() {
       '<p><button class="peligro" data-a="borra">Borrar lista</button></p>';
   }
   return `<h1>Listas</h1><form data-f="lista"><input name="v" placeholder="Nombre de la lista" required maxlength="40"><button class="pri">Crear lista</button></form>
-    <div class="listas">${D.listas.map((x, i) => `<button class="lista" data-a="abre" data-i="${i}">${portadas4(x.c)}<b>${esc(x.n)}</b><small>${x.c.length} canciones</small></button>`).join('')}</div>`;
+    ${D.listas.map((x, i) => `<button class="lista" data-a="abre" data-i="${i}">${miniatura(x.c)}<span><b>${esc(x.n)}</b><small>${x.c.length} canciones</small></span></button>`).join('')}`;
 }
 function vistaRecap() {
   if (!D.hist.length) return '<h1>Recap</h1><p>Escucha algo y vuelve.</p>';
   const cuenta = clave => Object.values(D.hist.reduce((n, c) => { const k = clave(c); (n[k] ||= { c, k, n: 0 }).n++; return n; }, Object.create(null))).sort((a, b) => b.n - a.n);
-  const canciones = cuenta(c => nombre(c)), artistasTop = cuenta(c => c.a.replace(/\s*-\s*topic$|vevo$/i, ''));
-  const barras = l => l.slice(0, 5).map((x, i) => `<div class="puesto"><em>${i + 1}</em><img src="${portada(x.c)}" alt=""><span><b>${esc(x.k)}</b><i style="width:${x.n / l[0].n * 100}%"></i></span><small>${x.n}</small></div>`).join('');
-  const dato = (n, t) => `<div><b>${n}</b><small>${t}</small></div>`;
-  const top = canciones[0];
-  return `<h1>Recap</h1><div class="datos">${dato(D.hist.length, 'reproducciones')}${dato(canciones.length, 'canciones')}${dato(artistasTop.length, 'artistas')}</div>
-    <div class="estrella"><img src="${portada(top.c)}" alt=""><div><small>Tu canción número 1</small><b>${esc(top.k)}</b><small>${esc(autores(top.c))} · ${top.n} veces</small></div></div>
-    <h2>Canciones</h2>${barras(canciones)}<h2>Artistas</h2>${barras(artistasTop)}`;
+  const canciones = cuenta(c => nombre(c)), artistasTop = cuenta(c => principal(c.a.replace(/\s*-\s*topic$|vevo$/i, '')));
+  const puestos = (l, sub) => l.slice(0, 5).map((x, i) => `<div class="puesto"><em>${i + 1}</em><img src="${portada(x.c)}" alt=""><span><b>${esc(x.k)}</b><small>${sub(x)}${x.n} ${x.n === 1 ? 'vez' : 'veces'}</small></span></div>`).join('');
+  return `<h1>Recap</h1><p class="cifras">En tus últimas <b>${D.hist.length}</b> reproducciones: <b>${canciones.length}</b> canciones de <b>${artistasTop.length}</b> artistas.</p>
+    <h2>Canciones</h2>${puestos(canciones, x => esc(autores(x.c)) + ' · ')}<h2>Artistas</h2>${puestos(artistasTop, () => '')}`;
 }
+
+// Hoja para agregar una canción a una lista (sirve desde las filas y desde el reproductor)
+function eligeLista(c) {
+  if (!c) return;
+  let h = document.querySelector('#hoja');
+  if (!h) { h = document.createElement('div'); h.id = 'hoja'; document.body.append(h); }
+  const tiene = l => l.c.some(x => x.id === c.id);
+  const pintaHoja = () => h.innerHTML = `<div class="dentro" role="dialog" aria-label="Agregar a una lista"><div class="asa"></div><h2>Agregar a una lista</h2><small>${esc(nombre(c))}</small>
+    ${D.listas.map((l, i) => `<button class="lista" data-l="${i}">${miniatura(l.c)}<span><b>${esc(l.n)}</b><small>${l.c.length} canciones</small></span><i>${tiene(l) ? '✓' : '＋'}</i></button>`).join('')}
+    <form><input name="n" placeholder="Nueva lista" required maxlength="40" autocomplete="off"><button class="pri">Crear</button></form></div>`;
+  h.onclick = e => {
+    if (e.target === h) return h.remove();
+    const b = e.target.closest('[data-l]');
+    if (!b) return;
+    const l = D.listas[+b.dataset.l];
+    tiene(l) ? l.c.splice(l.c.findIndex(x => x.id === c.id), 1) : l.c.push(c);
+    guarda(); pintaHoja(); if (location.hash === '#listas') pinta();
+  };
+  h.onsubmit = e => {
+    e.preventDefault(); e.stopPropagation();
+    D.listas.push({ n: e.target.n.value.trim() || 'Mi lista', c: [c] });
+    guarda(); pintaHoja(); if (location.hash === '#listas') pinta();
+  };
+  pintaHoja();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-sumar]')) eligeLista(cola[pos]); });
+addEventListener('hashchange', () => document.querySelector('#hoja')?.remove());
+
 // Contenido reciente: apagado de fábrica; la persona decide si se guarda y cuánto
 function vistaReciente() {
   const l = A.recientes ? sinRepetir(D.rec || []).slice(0, A.cuantos) : [];

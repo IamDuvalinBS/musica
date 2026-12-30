@@ -116,7 +116,7 @@ function album(id) {
     if (aqui() && !l.length) $('#res').innerHTML = '<p>No pude cargar este álbum.</p>';
   });
   return `<div style="text-align:center">${disco.f ? `<img src="${esc(disco.f)}" alt="" style="width:200px;border-radius:18px">` : ''}<h1>${esc(disco.t || 'Álbum')}</h1><small>Álbum</small>
-    <p><button class="pri" data-a="disco">▶ Reproducir</button> <button data-a="mezcla">🔀 Mezclar</button> <button data-a="todo">⤓ Descargar álbum</button></p></div><div id="res"><p>Cargando…</p></div>`;
+    <p><button class="pri" data-a="disco">${icono(IC.toca)}Reproducir</button> <button data-a="mezcla">${icono(IC.mezcla)}Mezclar</button> <button data-a="todo">${icono(IC.bajar)}Descargar álbum</button></p></div><div id="res"><p>Cargando…</p></div>`;
 }
 
 function preguntas() {

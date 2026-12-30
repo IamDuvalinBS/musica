@@ -107,7 +107,7 @@ let lugarPrevio = '';
 function avisaLugar() {
   if (!window.App?.lugarAnuncio) return;
   const hueco = document.querySelector('#huecoAnuncio'), dock = document.querySelector('#dock');
-  const tapado = document.querySelector('#menu.abierto, #alta, #dock.full, #cola.abierta, #ttVisor');
+  const tapado = document.querySelector('#menu.abierto, #alta, #dock.full, #cola.abierta, #ttVisor, #hoja');
   const y = hueco && !tapado ? hueco.getBoundingClientRect().top + scrollY : -1;
   const tope = (dock.hidden ? document.querySelector('nav') : dock).getBoundingClientRect().top;
   const marca = `${Math.round(y)} ${Math.round(tope)}`;

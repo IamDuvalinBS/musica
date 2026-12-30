@@ -4,7 +4,7 @@ let vistaTT = null, gastoTT = 0, avisoTT = '';
 function tiktok() {
   return `<h1>TikTok ligero</h1>
     <form id="ttForm"><input name="v" placeholder="@usuario o link" autocapitalize="off"><button class="pri">Ver</button></form>
-    <p><button data-tt="parati" class="pri">▶ Para ti</button></p>
+    <p><button data-tt="parati" class="pri">${icono(IC.toca)}Para ti</button></p>
     <p id="ttAviso" role="status">${esc(avisoTT)}</p>`;
 }
 function avisa(t) {

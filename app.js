@@ -18,8 +18,8 @@ let contada = false, repite = false, pidiendo = false, vistas = [], cola = [], p
 function partes(c) {
   const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
   const extra = /v[ií]deo|oficial|official|letra|lyric|audio|visualizer|estreno|\bfrom\b|[aá]lbum|\bhd\b|\b4k\b|\bfeat\b|\bft\b/i;
-  const canal = c.a.replace(/\s*-\s*topic$|vevo$/i, '').trim();
-  const t = c.t.replace(/[([{【][^)\]}】]*[)\]}】]/g, x => extra.test(x) ? ' ' : x)
+  const canal = c.a.replace(/\s*-\s*topic$|vevo$/i, '').replace(/ y \d+ más$/i, '').trim();
+  const t = c.t.replace(/(\d)\s*[-–]\s*(?=\d)/g, '$1-').replace(/[([{【][^)\]}】]*[)\]}】]/g, x => extra.test(x) ? ' ' : x)
     .replace(/\b(v[ií]deo|audio)\s+(oficial|official)\b|\b(official|oficial)\s+(music\s+)?(video|audio)\b/gi, ' ')
     .replace(/\s(feat|ft)\.?\s.*$/i, '');
   const p = t.split(/(?:^|\s+)[-–—](?=\s|$)|\||\/\//).map(x => x.trim()).filter(Boolean);
@@ -540,13 +540,7 @@ document.addEventListener('click', async e => {
   if (a === 'borra') { if (!confirm('¿Borrar esta lista?')) return; D.listas.splice(abierta, 1); abierta = null; }
   if (a === 'fav') { const k = D.favs.findIndex(f => f.id === c.id); k < 0 ? D.favs.push(c) : D.favs.splice(k, 1); }
   if (a === 'quita') D.listas[abierta].c.splice(i, 1);
-  if (a === 'agrega') {
-    if (!D.listas.length) return alert('Primero crea una lista en la pestaña Listas.');
-    const n = +prompt('¿A cuál lista?\n' + D.listas.map((l, k) => `${k + 1}. ${l.n}`).join('\n'));
-    const l = D.listas[n - 1];
-    if (!l) return;
-    if (!l.c.some(x => x.id === c.id)) l.c.push(c);
-  }
+  if (a === 'agrega') return eligeLista(c);
   guarda(); corazon(); pinta();
 });
 
