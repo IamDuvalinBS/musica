@@ -1,5 +1,5 @@
 // Guarda la app para que abra sin internet (primero la red, si falla la copia)
-const C = 'mambo-26';
+const C = 'mambo-27';
 const BASE = ['./', 'style.css', 'inicio.js', 'menu.js', 'ajustes.js', 'descargas.js', 'tiktok.js', 'app.js', 'extras.js', 'logo.jpg',
   ...['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => Promise.allSettled(BASE.map(u => c.add(u)))).then(() => skipWaiting())));
@@ -11,7 +11,7 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys()
 // Portadas: se usan las guardadas y solo quedan las 200 más recientes
 async function portada(e) {
   const c = await caches.open('portadas');
-  const ya = await c.match(e.request);
+  const ya = await c.match(e.request) || await caches.match(e.request.url); // también las de tus descargas
   if (ya) return ya;
   const r = await fetch(e.request);
   if (r.ok || r.type === 'opaque') e.waitUntil(c.put(e.request, r.clone()).then(async () => {

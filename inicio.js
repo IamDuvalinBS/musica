@@ -101,7 +101,15 @@ document.addEventListener('click', e => { const a = e.target.closest('a[data-f]'
 const tarjetaAlbum = x => `<a class="disco-card" href="#album-${x.id}" data-t="${esc(x.t)}" data-f="${esc(x.f)}"><img src="${esc(x.f)}" alt="" loading="lazy"><b>${esc(x.t)}</b><small>Álbum · ${esc(x.a)}</small></a>`;
 function album(id) {
   const aqui = () => location.hash === '#album-' + id;
-  const pon = l => { if (aqui()) { EST.alb = l; $('#res').innerHTML = filas(l); } };
+  const info = { ...disco };
+  const pon = l => {
+    if (!aqui()) return;
+    if (info.f) for (const c of l) { // cada canción recuerda su álbum y su portada
+      c.al = { id, t: info.t, f: info.f };
+      c.m ||= { t: c.t, a: c.a, f: info.f };
+    }
+    EST.alb = l; $('#res').innerHTML = filas(l);
+  };
   EST.alb = [];
   reales('/api/album?id=' + id, pon).then(l => {
     pon(l);

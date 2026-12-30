@@ -154,7 +154,7 @@ function toca(lista, i, mezclando) {
   preparaRelevo();
   buscaCortes(c.id);
   if (cola[pos + 1]) buscaCortes(cola[pos + 1].id); // la siguiente ya queda consultada
-  D.hist = [c, ...D.hist].slice(0, 500); guarda();
+  D.hist = [c, ...D.hist].slice(0, 500); if (A.recientes) D.rec = [c, ...(D.rec || []).filter(x => x.id !== c.id)].slice(0, A.cuantos); guarda();
   corazon(); estado(true);
   if (A.auto && (pos >= cola.length - 3 || (sinRepe() && quedanNuevas() < 3))) rellena();
 }
@@ -383,7 +383,7 @@ function junta(a, b) {
   const porId = (x, y) => [...x, ...y.filter(c => !x.some(d => d.id === c.id))];
   const listas = a.listas.map(l => ({ ...l, c: porId(l.c, b.listas.find(m => m.n === l.n)?.c || []) }));
   const seg = { ...b.seg }; for (const k in a.seg) seg[k] = Math.max(a.seg[k], seg[k] || 0);
-  return { extra: a.extra || b.extra, bajadas: porId(a.bajadas || [], b.bajadas || []), seg, semanas: { ...b.semanas, ...a.semanas }, gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
+  return { rec: porId(a.rec || [], b.rec || []).slice(0, 50), extra: a.extra || b.extra, bajadas: porId(a.bajadas || [], b.bajadas || []), seg, semanas: { ...b.semanas, ...a.semanas }, gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
 }
 function sube() {
   window.empaca?.();
@@ -448,13 +448,10 @@ function pinta() {
   else if (p === 'descargas') h = descargas();
   else if (p === 'tiktok') h = tiktok();
   else if (p === 'estadisticas') h = estadisticas();
-  else if (p === 'reciente') h = `<h1>Contenido reciente</h1>${filas(sinRepetir(D.hist).slice(0, 50)) || '<p>Aún no has escuchado nada.</p>'}`;
-  else if (p === 'favoritos') h = `<h1>Favoritos</h1>${filas(D.favs) || vacio('Toca ♡ en una canción para guardarla aquí.')}`;
-  else if (p === 'listas') {
-    const l = D.listas[abierta];
-    h = l ? `<h1>${esc(l.n)}</h1><p><button data-a="volver">Volver</button> <button data-a="borra">Borrar lista</button></p><br>${filas(l.c, true) || vacio('Agrega canciones con ＋.')}`
-      : `<h1>Listas</h1><form data-f="lista"><input name="v" placeholder="Nombre de la lista" required maxlength="40"><button class="pri">Crear lista</button></form>${D.listas.map((x, i) => `<div class="fila"><button class="t" data-a="abre" data-i="${i}">${esc(x.n)}<small>${x.c.length} canciones</small></button></div>`).join('')}`;
-  } else if (p === 'recap') h = `<h1>Recap</h1>${D.hist.length ? `<p>Tus últimas ${D.hist.length} reproducciones.</p><h2>Canciones</h2>${masOidas('t')}<h2>Artistas</h2>${masOidas('a')}` : vacio('Escucha algo y vuelve.')}`;
+  else if (p === 'reciente') h = vistaReciente();
+  else if (p === 'favoritos') h = vistaFavoritos();
+  else if (p === 'listas') h = vistaListas();
+  else if (p === 'recap') h = vistaRecap();
   else h = `<h1>Buscar</h1><form data-f="buscar"><input name="v" type="search" placeholder="Canción, artista o álbum" required><button class="pri">Buscar</button></form><div id="sug">${sugeridas}</div><div id="res" style="display:block">${htmlRes()}</div>`;
   if (['favoritos', 'listas', 'recap'].includes(p)) h = `<div class="tabs">${[['favoritos', 'Me gusta'], ['listas', 'Listas'], ['recap', 'Recap']].map(([k, n]) => `<a href="#${k}" class="${k === p ? 'on' : ''}">${n}</a>`).join('')}</div>` + h;
   $('#view').innerHTML = h;

@@ -183,6 +183,7 @@ async function ytm(ruta, cuerpo) {
   const r = await fetch(`https://music.youtube.com/youtubei/v1/${ruta}?prettyPrint=false`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: 'https://music.youtube.com' },
+    signal: AbortSignal.timeout(6000),
     body: JSON.stringify({ context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20261201.01.00', hl: 'es', gl: 'MX' } }, ...cuerpo })
   });
   if (!r.ok) throw new Error('ytm ' + r.status);
@@ -399,7 +400,21 @@ export default {
     if (guardado) return guardado;
     try {
       // Primero YouTube Music; YouTube solo si hay pocos resultados (cosas poco famosas)
-      const musica = await cancionesYtm(q).catch(e => (console.error(e), []));
+      // Las dos salen a la vez: así, si YouTube Music falla o tarda, no se suma la espera
+      const yMusica = cancionesYtm(q).catch(e => (console.error(e), []));
+      const yNormal = (async () => {
+        const fallos = [];
+        for (const plan of [porApi, porPagina]) { // si el primero falla, prueba el segundo
+          try {
+            const l = videos(await plan(q)).slice(0, 15);
+            if (l.length) return { l, fallos };
+            fallos.push('sin resultados');
+          } catch (e) { fallos.push(e.message); }
+        }
+        return { l: [], fallos };
+      })();
+      ctx.waitUntil(yNormal);
+      const musica = await Promise.race([yMusica, new Promise(ok => setTimeout(ok, 2500, []))]);
       if (musica.length >= 5) {
         const res = json(musica, 200, 21600);
         ctx.waitUntil(caches.default.put(propia, res.clone()));
@@ -410,15 +425,8 @@ export default {
         const x = l.filter(x => plano(x.title_short || x.title) === plano(q)).sort((a, b) => b.rank - a.rank)[0];
         return x ? videos(await porApi(`${x.artist.name} ${x.title_short || x.title}`)).slice(0, 3) : [];
       }).catch(() => []);
-      let lista = [];
-      const fallos = [];
-      for (const plan of [porApi, porPagina]) { // si el primero falla, prueba el segundo
-        try {
-          lista = videos(await plan(q)).slice(0, 15);
-          if (lista.length) break;
-          fallos.push('sin resultados');
-        } catch (e) { fallos.push(e.message); }
-      }
+      const { l: lista0, fallos } = await yNormal;
+      let lista = lista0;
       if (!lista.length && !musica.length && !fallos.includes('sin resultados')) throw new Error(fallos.join(' / '));
       // La versión "famosa" no debe retrasar la búsqueda: si tarda, se responde sin ella
       const extra = await Promise.race([famosa, new Promise(ok => setTimeout(ok, 700, null))]);

@@ -1,5 +1,5 @@
 // Ajustes del reproductor (se guardan en este teléfono)
-const A = { volumen: 100, fundido: 0, seguido: false, auto: true, azar: 'variado', wifi: 'auto', datos: 'auto', ahorro: false, relleno: true, anuncios: true };
+const A = { volumen: 100, fundido: 0, seguido: false, auto: true, azar: 'variado', wifi: 'auto', datos: 'auto', ahorro: false, relleno: true, anuncios: true, recientes: false, cuantos: 50, marca: 'normal' };
 try { Object.assign(A, JSON.parse(localStorage.getItem('ajustes'))); } catch {}
 function calidad() {
   const c = navigator.connection, v = c?.type === 'cellular' ? A.datos : A.wifi;
@@ -31,7 +31,8 @@ function ajustes() {
     datos: ['Calidad y datos', 'Wifi y datos móviles', () =>
       bloque('Calidad con wifi', '<p>Afecta portadas y extras. La del audio y video la decide YouTube.</p>' + opciones('wifi', niveles)) +
       bloque('Calidad con datos móviles', '<p>Baja quita recomendaciones y mezcla para gastar menos.</p>' + opciones('datos', niveles))],
-    estilo: ['Apariencia', 'Tema, botones e icono', () => bloque('Tema', '<p><button class="pri" data-a="tema">Cambiar claro u oscuro</button></p>') + bloqueEstilo()],
+    estilo: ['Apariencia', 'Tema, botones e icono', () => bloque('Tema', '<p><button class="pri" data-a="tema">Cambiar claro u oscuro</button></p>') +
+      bloque('Cómo se marca la letra', opciones('marca', [['normal', 'Normal (solo se ilumina)'], ['burbuja', 'Burbuja que rebota'], ['coche', 'Cochecito'], ['neon', 'Neón'], ['marcador', 'Marcatextos']])) + bloqueEstilo()],
     gustos: ['Mis gustos', 'Artistas, géneros e idioma', () => bloque('Mis gustos', '<p>Con esto armo tus recomendaciones.</p><p><button class="pri" data-a="gustos">Cambiar mis gustos</button></p>')],
     cuenta: ['Copias y anuncios', 'Google Drive y publicidad', () =>
       bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +

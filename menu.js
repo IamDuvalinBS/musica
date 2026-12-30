@@ -73,3 +73,52 @@ let turno;
 const revisa = new MutationObserver(() => { clearTimeout(turno); turno = setTimeout(deslizar, 250); });
 ['#view', '#ahora'].forEach(s => revisa.observe(document.querySelector(s), { childList: true, subtree: true }));
 addEventListener('hashchange', () => document.querySelector('#menu').classList.remove('abierto'));
+
+// ───── Biblioteca ─────
+const portadas4 = l => l.length
+  ? `<span class="mosaico${l.length < 4 ? ' uno' : ''}">${l.slice(0, l.length < 4 ? 1 : 4).map(c => `<img src="${portada(c)}" alt="">`).join('')}</span>`
+  : '<span class="mosaico vacio">♪</span>';
+const botonesLista = () => '<p class="acciones"><button class="pri" data-a="disco">▶ Reproducir</button><button data-a="mezcla">🔀 Mezclar</button></p>';
+const cabecera = (titulo, l, clase = '') => `<header class="heroe ${clase}">${portadas4(l)}<div><h1>${esc(titulo)}</h1><small>${l.length} ${l.length === 1 ? 'canción' : 'canciones'}</small></div></header>`;
+
+function vistaFavoritos() {
+  EST.alb = D.favs;
+  return cabecera('Favoritos', D.favs, 'favs') + (D.favs.length ? botonesLista() + filas(D.favs) : '<p>Toca ♡ en una canción para guardarla aquí.</p>');
+}
+function vistaListas() {
+  const l = D.listas[abierta];
+  if (l) {
+    EST.alb = l.c;
+    return '<p><button data-a="volver">‹ Listas</button></p>' + cabecera(l.n, l.c) + (l.c.length ? botonesLista() + filas(l.c, true) : '<p>Agrega canciones con ＋.</p>') +
+      '<p><button class="peligro" data-a="borra">Borrar lista</button></p>';
+  }
+  return `<h1>Listas</h1><form data-f="lista"><input name="v" placeholder="Nombre de la lista" required maxlength="40"><button class="pri">Crear lista</button></form>
+    <div class="listas">${D.listas.map((x, i) => `<button class="lista" data-a="abre" data-i="${i}">${portadas4(x.c)}<b>${esc(x.n)}</b><small>${x.c.length} canciones</small></button>`).join('')}</div>`;
+}
+function vistaRecap() {
+  if (!D.hist.length) return '<h1>Recap</h1><p>Escucha algo y vuelve.</p>';
+  const cuenta = clave => Object.values(D.hist.reduce((n, c) => { const k = clave(c); (n[k] ||= { c, k, n: 0 }).n++; return n; }, Object.create(null))).sort((a, b) => b.n - a.n);
+  const canciones = cuenta(c => nombre(c)), artistasTop = cuenta(c => c.a.replace(/\s*-\s*topic$|vevo$/i, ''));
+  const barras = l => l.slice(0, 5).map((x, i) => `<div class="puesto"><em>${i + 1}</em><img src="${portada(x.c)}" alt=""><span><b>${esc(x.k)}</b><i style="width:${x.n / l[0].n * 100}%"></i></span><small>${x.n}</small></div>`).join('');
+  const dato = (n, t) => `<div><b>${n}</b><small>${t}</small></div>`;
+  const top = canciones[0];
+  return `<h1>Recap</h1><div class="datos">${dato(D.hist.length, 'reproducciones')}${dato(canciones.length, 'canciones')}${dato(artistasTop.length, 'artistas')}</div>
+    <div class="estrella"><img src="${portada(top.c)}" alt=""><div><small>Tu canción número 1</small><b>${esc(top.k)}</b><small>${esc(autores(top.c))} · ${top.n} veces</small></div></div>
+    <h2>Canciones</h2>${barras(canciones)}<h2>Artistas</h2>${barras(artistasTop)}`;
+}
+// Contenido reciente: apagado de fábrica; la persona decide si se guarda y cuánto
+function vistaReciente() {
+  const l = A.recientes ? sinRepetir(D.rec || []).slice(0, A.cuantos) : [];
+  return `<h1>Contenido reciente</h1>
+    <label class="aj"><span><b>Guardar lo que escucho</b><small>Al apagarlo se borra esta lista. El Recap no cambia.</small></span><input type="checkbox" role="switch" data-rec="activo" ${A.recientes ? 'checked' : ''}></label>
+    ${A.recientes ? `<p class="estilos">${[10, 25, 50].map(n => `<button data-rec="${n}" class="${A.cuantos === n ? 'on' : ''}">${n}</button>`).join('')}</p>` : ''}
+    ${filas(l) || (A.recientes ? '<p>Aún no hay nada.</p>' : '')}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rec]');
+  if (!b) return;
+  if (b.dataset.rec === 'activo') { A.recientes = b.checked; if (!A.recientes) D.rec = []; }
+  else { A.cuantos = +b.dataset.rec; D.rec = (D.rec || []).slice(0, A.cuantos); }
+  try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
+  guarda(); pinta();
+});

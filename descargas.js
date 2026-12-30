@@ -46,7 +46,10 @@ async function descargar(c, callado) {
     if (!audio.size) throw new Error('archivo vacío');
     await (await caches.open(CAJA)).put('/offline/' + c.id, new Response(audio, { headers: { 'content-type': 'audio/mp4' } }));
     window.App?.limpia?.(c.id);
-    bajadas.unshift({ id: c.id, t: c.t, a: c.a, m: c.m }); anota();
+    if (c.m === undefined) { ficha(c); await fichas[c.id]; }
+    // La portada se guarda junto al audio para que salga sin internet
+    for (const u of [c.m?.f, c.al?.f]) if (u) await fetch(u, { mode: 'no-cors' }).then(async f => (await caches.open(CAJA)).put(u, f)).catch(() => {});
+    bajadas.unshift({ id: c.id, t: c.t, a: c.a, m: c.m, al: c.al }); anota();
     D.bajadas = [bajadas[0], ...(D.bajadas || []).filter(x => x.id !== c.id)]; guarda();
     navigator.storage?.persist?.();
     if (!callado) alert('Lista. Está en el menú, en Descargas.');
@@ -88,8 +91,18 @@ function porBajar() {
     l.map(c => `<div class="fila"><span class="t"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></span><button data-d="quitar" data-id="${esc(c.id)}" aria-label="Quitar de la cuenta">✕</button></div>`).join('');
 }
 
+const filaBajada = c => `<div class="fila"><button class="por" data-d="suena" data-id="${esc(c.id)}" aria-label="Reproducir"><img src="${portada(c)}" alt=""></button>
+  <button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></button>
+  <button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`;
+
 function descargas() {
-  return '<h1>Descargas</h1>' + (bajadas.map(c => `<div class="fila"><button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></button><button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`).join('') || '<p>No hay descargas en este teléfono.</p>') + porBajar();
+  const albumes = {}, sueltas = [];
+  for (const c of bajadas) c.al ? (albumes[c.al.id] ||= []).push(c) : sueltas.push(c);
+  const grupos = Object.values(albumes).map(l => `<details class="grupo"><summary><img src="${esc(l[0].al.f)}" alt=""><span><b>${esc(l[0].al.t || 'Álbum')}</b><small>${l.length} canciones</small></span><i>›</i></summary>
+    <p><button class="pri" data-d="album" data-id="${esc(l[0].al.id)}">▶ Reproducir álbum</button></p>${l.map(filaBajada).join('')}</details>`).join('');
+  return '<h1>Descargas</h1>' + (grupos ? '<h2>Álbumes</h2>' + grupos : '') +
+    (sueltas.length ? '<h2>Canciones</h2>' + sueltas.map(filaBajada).join('') : '') +
+    (bajadas.length ? '' : '<p>No hay descargas en este teléfono.</p>') + porBajar();
 }
 
 document.addEventListener('click', async e => {
@@ -97,6 +110,7 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const { d, id } = b.dataset;
   if (d === 'bajar') return cola[pos] && descargar(cola[pos]);
+  if (d === 'album') { const l = bajadas.filter(x => x.al?.id === id).reverse(); return toca(l, 0); }
   if (d === 'todas') return descargaTodo(pendientes(), b);
   if (d === 'quitar') { D.bajadas = (D.bajadas || []).filter(x => x.id !== id); guarda(); return pinta(); }
   if (d === 'suena') return toca(bajadas, bajadas.findIndex(x => x.id === id));

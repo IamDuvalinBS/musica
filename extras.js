@@ -23,6 +23,20 @@ function bloqueEstilo() {
 }
 
 // ───── Karaoke ─────
+// Desplazamiento propio: arranca y frena suave, sin tirones
+let animaLetra = 0;
+function desliza(el, hasta) {
+  cancelAnimationFrame(animaLetra);
+  const de = el.scrollTop, fin = Math.max(0, Math.min(hasta, el.scrollHeight - el.clientHeight));
+  if (A.ahorro) return void (el.scrollTop = fin);
+  const ini = performance.now();
+  const paso = t => {
+    const x = Math.min(1, Math.max(0, (t - ini) / 750)), k = x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+    el.scrollTop = de + (fin - de) * k;
+    if (x < 1) animaLetra = requestAnimationFrame(paso);
+  };
+  animaLetra = requestAnimationFrame(paso);
+}
 let renglones = [], cancionLetra = null, renglon = -1, desfase = 0, conLetra = false;
 async function cargaLetra() {
   const c = cola[pos], el = $('#letra');
@@ -72,14 +86,17 @@ setInterval(() => {
   let n = -1;
   while (renglones[n + 1]?.t <= t) n++;
   const ps = el.children;
+  el.dataset.marca = A.marca;
   if (n !== renglon) {
     renglon = n;
     [...ps].forEach((p, k) => p.className = k === n ? 'on' : k < n ? 'ya' : '');
-    if (ps[n]) el.scrollTo({ top: ps[n].offsetTop - ps[0].offsetTop - el.clientHeight / 3, behavior: A.ahorro ? 'auto' : 'smooth' });
+    if (ps[n]) desliza(el, ps[n].offsetTop - ps[0].offsetTop - el.clientHeight / 3);
   }
   if (ps[n]) {
     const ini = renglones[n].t, fin = Math.min(renglones[n + 1]?.t ?? ini + 4, ini + 7);
-    ps[n].firstChild.style.setProperty('--p', Math.min(100, (t - ini) / ((fin - ini) * 0.85) * 100) + '%');
+    const f = Math.max(0, Math.min(1, (t - ini) / ((fin - ini) * 0.85)));
+    ps[n].style.setProperty('--p', f * 100 + '%');
+    ps[n].style.setProperty('--f', f);
   }
 }, 120);
 
