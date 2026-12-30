@@ -1,5 +1,5 @@
 // Ajustes del reproductor (se guardan en este teléfono)
-const A = { volumen: 100, fundido: 0, seguido: false, auto: true, azar: 'variado', wifi: 'auto', datos: 'auto', ahorro: false, relleno: true, anuncios: true, recientes: false, cuantos: 50, marca: 'normal' };
+const A = { volumen: 100, fundido: 0, seguido: false, auto: true, azar: 'variado', wifi: 'auto', datos: 'auto', ahorro: false, relleno: true, anuncios: true, recientes: false, cuantos: 50, marca: 'normal', video: true };
 try { Object.assign(A, JSON.parse(localStorage.getItem('ajustes'))); } catch {}
 function calidad() {
   const c = navigator.connection, v = c?.type === 'cellular' ? A.datos : A.wifi;
@@ -25,14 +25,14 @@ function ajustes() {
   const secciones = {
     sonido: ['Sonido y reproducción', 'Volumen, mezcla, aleatorio', () =>
       bloque('Volumen', opciones('volumen', [[40, 'Suave'], [70, 'Medio'], [100, 'Fuerte']])) +
-      bloque('Reproducción', llave('relleno', 'Saltar partes sin música', 'Quita intros y finales cuando están marcados.') + llave('auto', 'Que no pare la música', 'Al acabar tu fila sigo con canciones parecidas.') + llave('seguido', 'Pegar las canciones', 'La siguiente arranca justo antes de que termine la actual.') +
+      bloque('Reproducción', llave('video', 'Video oficial', 'Muestra el video musical cuando existe.') + llave('relleno', 'Saltar partes sin música', 'Quita intros y finales cuando están marcados.') + llave('auto', 'Que no pare la música', 'Al acabar tu fila sigo con canciones parecidas.') + llave('seguido', 'Pegar las canciones', 'La siguiente arranca justo antes de que termine la actual.') +
         `<label class="aj col"><span><b>Mezcla suave: <output id="seg">${A.fundido}</output> s</b><small>En 0 queda apagada.</small></span><input type="range" min="0" max="12" value="${A.fundido}" data-aj="fundido"></label>`) +
       bloque('Aleatorio', opciones('azar', [['variado', 'No repetir canciones'], ['puro', 'Suerte pura']]))],
     datos: ['Calidad y datos', 'Wifi y datos móviles', () =>
       bloque('Calidad con wifi', '<p>Afecta portadas y extras. La del audio y video la decide YouTube.</p>' + opciones('wifi', niveles)) +
       bloque('Calidad con datos móviles', '<p>Baja quita recomendaciones y mezcla para gastar menos.</p>' + opciones('datos', niveles))],
     estilo: ['Apariencia', 'Tema, botones e icono', () => bloque('Tema', '<p><button class="pri" data-a="tema">Cambiar claro u oscuro</button></p>') +
-      bloque('Cómo se marca la letra', opciones('marca', [['normal', 'Normal (solo se ilumina)'], ['burbuja', 'Burbuja que rebota'], ['coche', 'Cochecito'], ['neon', 'Neón'], ['marcador', 'Marcatextos']])) + bloqueEstilo()],
+      bloque('Cómo se marca la letra', opciones('marca', [['normal', 'Normal (solo se ilumina)'], ['burbuja', 'Burbuja que rebota'], ['coche', 'Cochecito'], ['neon', 'Neón'], ['marcador', 'Marcatextos']])) + (window.bloqueEstilo?.() || '')],
     gustos: ['Mis gustos', 'Artistas, géneros e idioma', () => bloque('Mis gustos', '<p>Con esto armo tus recomendaciones.</p><p><button class="pri" data-a="gustos">Cambiar mis gustos</button></p>')],
     cuenta: ['Copias y anuncios', 'Google Drive y publicidad', () =>
       bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
@@ -47,7 +47,7 @@ document.addEventListener('input', e => {
   const k = e.target.dataset.aj;
   if (!k) return;
   const t = e.target;
-  A[k] = t.type === 'checkbox' ? t.checked : ['azar', 'wifi', 'datos'].includes(k) ? t.value : +t.value;
+  A[k] = t.type === 'checkbox' ? t.checked : t.value !== '' && !isNaN(+t.value) ? +t.value : t.value;
   try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
   if (k === 'fundido') $('#seg').textContent = A.fundido;
   if (k === 'volumen') { yt?.setVolume?.(A.volumen); audioLocal.volume = A.volumen / 100; }
@@ -115,3 +115,4 @@ function avisaLugar() {
 }
 setInterval(avisaLugar, 200);
 document.addEventListener('click', () => setTimeout(avisaLugar));
+A.marca ||= 'normal'; // arregla el valor que quedó mal guardado

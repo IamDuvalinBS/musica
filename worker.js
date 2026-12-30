@@ -254,6 +254,15 @@ async function radioYtm(id) {
   }).filter(x => x.id && x.id !== id && x.t && x.a).slice(0, 30);
 }
 
+// El video musical de una canción (la búsqueda de canciones solo trae el audio con portada)
+async function clipYtm(q, titulo) {
+  const j = await ytm('search', { query: q, params: 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D' });
+  const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const l = junta(j, 'musicResponsiveListItemRenderer').map(x => ({ id: x.playlistItemData?.videoId, t: columna(x, 0)[0]?.text || '' }))
+    .filter(x => x.id && plano(x.t).includes(plano(titulo))).slice(0, 5);
+  return l.find(x => /oficial|official/i.test(x.t))?.id || l[0]?.id || '';
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -358,6 +367,11 @@ export default {
       if (!/^[\w-]{11}$/.test(id)) return json({}, 400);
       const l = await letraYtm(id).catch(e => (console.error(e), {}));
       return json(l, 200, l.s || l.p ? 86400 : 0);
+    }
+    if (url.pathname === '/api/clip') {
+      const p = k => (url.searchParams.get(k) || '').slice(0, 150);
+      const id = await clipYtm(p('q'), p('t')).catch(e => (console.error(e), ''));
+      return json({ id }, 200, id ? 86400 : 0);
     }
     if (url.pathname === '/api/albumes') {
       const q = (url.searchParams.get('q') || '').slice(0, 60);

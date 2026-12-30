@@ -1,6 +1,6 @@
 // ───── Memoria de peticiones: lo ya consultado no se vuelve a pedir al Worker ─────
 // Horas que vale cada respuesta guardada en el teléfono
-const HORAS = { letra: 360, ficha: 360, album: 360, albumes: 24, artistas: 24, similares: 24, populares: 12, mix: 24, buscar: 12, sugiere: 24, corrige: 24 };
+const HORAS = { clip: 360, letra: 360, ficha: 360, album: 360, albumes: 24, artistas: 24, similares: 24, populares: 12, mix: 24, buscar: 12, sugiere: 24, corrige: 24 };
 if (window.fetch && window.caches) {
   const pideRed = window.fetch.bind(window);
   window.fetch = async (url, opciones) => {

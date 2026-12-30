@@ -208,3 +208,6 @@ setInterval(() => {
   const h = huella();
   if (h !== huellaPrevia) { huellaPrevia = h; guarda(); }
 }, 10000);
+
+// Si la app abrió directo en Ajustes, se vuelve a pintar ya con todo cargado
+if (location.hash.startsWith('#ajustes')) pinta();
