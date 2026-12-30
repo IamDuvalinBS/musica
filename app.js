@@ -411,6 +411,24 @@ function filas(canciones, quitar) {
 const masOidas = campo => Object.entries(D.hist.reduce((n, c) => (n[c[campo]] = (n[c[campo]] || 0) + 1, n), Object.create(null)))
   .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `<div class="fila"><span class="t">${esc(k)}</span>${v}</div>`).join('');
 
+// No se esconde ningún álbum: arriba los que tienen que ver con las canciones encontradas
+// o con lo que escribiste; los demás quedan al final
+function separaDiscos() {
+  const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const pistas = [buscado, ...resultados.slice(0, 5).map(c => `${c.a} ${c.t}`)].map(plano);
+  const unicos = [...new Map(discos.map(d => [plano(d.t + d.a), d])).values()];
+  const lugar = d => { const n = plano(d.a); return n.length < 3 ? -1 : pistas.findIndex(p => p.includes(n)); };
+  const si = unicos.filter(d => lugar(d) >= 0).sort((x, y) => lugar(x) - lugar(y));
+  return si.length ? [si, unicos.filter(d => lugar(d) < 0)] : [unicos, []];
+}
+const riel = (titulo, l) => l.length ? `<h2>${titulo}</h2><div class="riel">${l.map(tarjetaAlbum).join('')}</div>` : '';
+function htmlRes() {
+  const [arriba, abajo] = separaDiscos();
+  const canciones = resultados.length ? resultados : D.hist.filter((c, i, a) => a.findIndex(x => x.id === c.id) === i).slice(0, 10);
+  return riel('Álbumes', arriba) + (arriba.length ? '<h2>Canciones</h2>' : '') + filas(canciones) + riel('Otros álbumes', abajo);
+}
+const pintaRes = () => { const r = $('#res'); if (r) r.innerHTML = htmlRes(); };
+
 function pinta() {
   const p = location.hash.slice(1) || 'inicio';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + (['listas', 'recap'].includes(p) ? 'favoritos' : p)));
@@ -429,13 +447,13 @@ function pinta() {
     h = l ? `<h1>${esc(l.n)}</h1><p><button data-a="volver">Volver</button> <button data-a="borra">Borrar lista</button></p><br>${filas(l.c, true) || vacio('Agrega canciones con ＋.')}`
       : `<h1>Listas</h1><form data-f="lista"><input name="v" placeholder="Nombre de la lista" required maxlength="40"><button class="pri">Crear lista</button></form>${D.listas.map((x, i) => `<div class="fila"><button class="t" data-a="abre" data-i="${i}">${esc(x.n)}<small>${x.c.length} canciones</small></button></div>`).join('')}`;
   } else if (p === 'recap') h = `<h1>Recap</h1>${D.hist.length ? `<p>Tus últimas ${D.hist.length} reproducciones.</p><h2>Canciones</h2>${masOidas('t')}<h2>Artistas</h2>${masOidas('a')}` : vacio('Escucha algo y vuelve.')}`;
-  else h = `<h1>Buscar</h1><form data-f="buscar"><input name="v" type="search" placeholder="Canción, artista o álbum" required><button class="pri">Buscar</button></form><div id="sug">${sugeridas}</div><div id="res" style="display:block">${discos.length ? `<h2>Álbumes</h2><div class="riel">${discos.map(tarjetaAlbum).join('')}</div><h2>Canciones</h2>` : ''}${filas(resultados.length ? resultados : D.hist.filter((c, i, a) => a.findIndex(x => x.id === c.id) === i).slice(0, 10))}</div>`;
+  else h = `<h1>Buscar</h1><form data-f="buscar"><input name="v" type="search" placeholder="Canción, artista o álbum" required><button class="pri">Buscar</button></form><div id="sug">${sugeridas}</div><div id="res" style="display:block">${htmlRes()}</div>`;
   if (['favoritos', 'listas', 'recap'].includes(p)) h = `<div class="tabs">${[['favoritos', 'Me gusta'], ['listas', 'Listas'], ['recap', 'Recap']].map(([k, n]) => `<a href="#${k}" class="${k === p ? 'on' : ''}">${n}</a>`).join('')}</div>` + h;
   $('#view').innerHTML = h;
 }
 
 // ───── Eventos ─────
-let sugeridas = '', turnoSug, corregida = { q: '', l: [] };
+let sugeridas = '', turnoSug, turnoBusca = 0, buscado = '', corregida = { q: '', l: [] };
 async function sugiere(q) {
   const l = (await trae('/api/sugiere?q=' + encodeURIComponent(q))).filter(x => x !== q.toLowerCase()).slice(0, 5);
   if (q === corregida.q) l.unshift(...corregida.l.filter(x => !l.includes(x)));
@@ -454,17 +472,27 @@ document.addEventListener('submit', async e => {
   if (!v) return;
   if (f.dataset.f === 'lista') { D.listas.push({ n: v, c: [] }); guarda(); return pinta(); }
   $('#res').textContent = 'Buscando…';
+  clearTimeout(turnoSug);
+  const turno = ++turnoBusca;
+  buscado = v;
+  const pideDiscos = trae('/api/albumes?n=2&q=' + encodeURIComponent(v));
   try {
-    const pideDiscos = trae('/api/albumes?n=2&q=' + encodeURIComponent(v));
     const r = await fetch('/api/buscar?v=3&q=' + encodeURIComponent(v)), d = await r.json();
+    if (turno !== turnoBusca) return;
     if (!r.ok) throw new Error(d.e);
-    resultados = unicas(d);
-    discos = await pideDiscos;
-    corregida = { q: v, l: await trae('/api/corrige?q=' + encodeURIComponent(v)) };
-    await sugiere(v);
-    if (!d.length && !discos.length && $('#res')) return void ($('#res').textContent = 'Sin resultados.');
-    if ($('#res')) pinta();
-  } catch (err) { if ($('#res')) $('#res').textContent = err.message || 'No se pudo buscar.'; }
+    // Las canciones salen en cuanto llegan; álbumes y sugerencias se agregan después
+    resultados = unicas(d); discos = []; sugeridas = '';
+    if ($('#sug')) $('#sug').innerHTML = '';
+    if (d.length) pintaRes();
+    pideDiscos.then(l => {
+      if (turno !== turnoBusca) return;
+      discos = l;
+      if (d.length || l.length) pintaRes(); else if ($('#res')) $('#res').textContent = 'Sin resultados.';
+    });
+    // La corrección de escritura solo hace falta si casi no hubo resultados
+    corregida = { q: v, l: d.length < 5 ? await trae('/api/corrige?q=' + encodeURIComponent(v)) : [] };
+    if (turno === turnoBusca) await sugiere(v);
+  } catch (err) { if (turno === turnoBusca && $('#res')) $('#res').textContent = err.message || 'No se pudo buscar.'; }
 });
 
 document.addEventListener('click', async e => {

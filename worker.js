@@ -183,7 +183,13 @@ export default {
     if (url.pathname === '/api/respaldo') return respaldo(req, env, url).catch(e => (console.error(e), json({ e: 'no se pudo respaldar' }, 500)));
     if (url.pathname === '/api/tiktok') {
       try {
-        const l = await listaTikTok((url.searchParams.get('q') || '').trim().slice(0, 300));
+        const q = (url.searchParams.get('q') || '').trim().slice(0, 300);
+        // La misma lista sirve a todos durante 30 min, sin volver a gastar cupo de tikwm
+        const llave = new Request(url.origin + '/api/tiktok?q=' + encodeURIComponent(q));
+        const guardada = await caches.default.match(llave);
+        if (guardada) return guardada;
+        const l = await listaTikTok(q);
+        if (l.length) ctx.waitUntil(caches.default.put(llave, json(l, 200, 1800).clone()));
         return l.length ? json(l) : json({ e: 'No encontré videos.' }, 404);
       } catch (e) { return json({ e: e.message }, 502); }
     }
@@ -270,7 +276,7 @@ export default {
     }
     if (url.pathname === '/api/albumes') {
       const d = await deezer('search/album?limit=12&q=' + encodeURIComponent((url.searchParams.get('q') || '').slice(0, 60)));
-      return json(d.map(x => ({ id: x.id, t: x.title, a: x.artist.name, f: x.cover_medium })), 200, d.length ? 86400 : 0);
+      return json(d.map(x => ({ id: x.id, t: x.title, a: x.artist.name, f: x.cover_big })), 200, d.length ? 86400 : 0);
     }
     if (url.pathname === '/api/album') {
       const id = +url.searchParams.get('id') || 0;
@@ -312,8 +318,10 @@ export default {
         } catch (e) { fallos.push(e.message); }
       }
       if (!lista.length && !fallos.includes('sin resultados')) throw new Error(fallos.join(' / '));
-      lista = [...new Map([...await famosa, ...lista].map(v => [v.id, v])).values()].slice(0, 15);
-      const res = json(lista, 200, lista.length ? 21600 : 0);
+      // La versión "famosa" no debe retrasar la búsqueda: si tarda, se responde sin ella
+      const extra = await Promise.race([famosa, new Promise(ok => setTimeout(ok, 700, null))]);
+      lista = [...new Map([...extra || [], ...lista].map(v => [v.id, v])).values()].slice(0, 15);
+      const res = json(lista, 200, lista.length ? (extra ? 21600 : 600) : 0);
       if (lista.length) ctx.waitUntil(caches.default.put(llave, res.clone()));
       return res;
     } catch (err) {

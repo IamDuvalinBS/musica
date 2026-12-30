@@ -18,7 +18,18 @@ try { ({ g: gustosTT = {}, v: vistosTT = [] } = JSON.parse(localStorage.getItem(
 const anotaTT = () => { try { localStorage.setItem('paraTi', JSON.stringify({ g: gustosTT, v: vistosTT.slice(-300) })); } catch {} };
 
 // Primero pregunta desde el teléfono (tikwm rechaza al Worker); si no se puede, usa el Worker
+const listasTT = {}; // solo en memoria: no ocupa almacenamiento
 async function pideTT(q) {
+  const ya = listasTT[q];
+  if (ya && Date.now() - ya.hora < 15 * 60000) return ya.l;
+  const l = await buscaTT(q).catch(e => {
+    if (/limit/i.test(e.message)) throw new Error('el servicio gratis de videos llegó a su límite de hoy. Prueba más tarde.');
+    throw e;
+  });
+  listasTT[q] = { l, hora: Date.now() };
+  return l;
+}
+async function buscaTT(q) {
   const ruta = /tiktok\.com\//i.test(q) ? '/api/?url=' + encodeURIComponent(q)
     : q ? '/api/user/posts?count=15&unique_id=' + encodeURIComponent('@' + q.replace(/^@/, ''))
     : '/api/feed/list?region=MX&count=15';
