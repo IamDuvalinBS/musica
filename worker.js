@@ -203,6 +203,18 @@ const quienes = runs => {
   return (grupos.length > 1 && /^([aá]lbum|sencillo|single|ep)$/i.test(grupos[0]) ? grupos[1] : grupos[0] || '').trim();
 };
 
+// Canciones de YouTube Music: ya vienen con artistas y portada del álbum
+async function cancionesYtm(q) {
+  const j = await ytm('search', { query: q, params: 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D' });
+  return junta(j, 'musicResponsiveListItemRenderer').map(x => {
+    const runs = columna(x, 1), grupos = runs.map(r => r.text).join('').split(' • ');
+    if (/^(canci[oó]n|song|v[ií]deo)$/i.test(grupos[0])) grupos.shift();
+    const todos = (grupos[0] || '').trim(), t = columna(x, 0)[0]?.text, f = foto(x.thumbnail);
+    const principal = runs.find(r => r.navigationEndpoint && todos.startsWith(r.text))?.text || todos.split(/, | & | y /)[0];
+    return { id: x.playlistItemData?.videoId, t, a: principal, m: f ? { t, a: todos, f } : undefined };
+  }).filter(x => x.id && x.t && x.a).slice(0, 15);
+}
+
 async function albumesYtm(q) {
   const j = await ytm('search', { query: q, params: SOLO_ALBUMES });
   return junta(j, 'musicResponsiveListItemRenderer').map(x => ({
@@ -348,15 +360,22 @@ export default {
     if (url.pathname !== '/api/buscar') return env.ASSETS.fetch(req);
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase();
     if (!q) return json({ e: 'Escribe algo para buscar.' }, 400);
-    const llave = new Request(`${url.origin}/api/buscar?v=3&q=${encodeURIComponent(q)}`);
+    const llave = new Request(`${url.origin}/api/buscar?v=4&q=${encodeURIComponent(q)}`);
     // solo=1: búsqueda rápida para las canciones de un álbum (sin la segunda búsqueda)
     const solo = url.searchParams.has('solo');
     const propia = solo ? new Request(llave.url + '&solo=1') : llave;
     const guardado = await caches.default.match(llave) || (solo && await caches.default.match(propia));
     if (guardado) return guardado;
     try {
+      // Primero YouTube Music; YouTube solo si hay pocos resultados (cosas poco famosas)
+      const musica = await cancionesYtm(q).catch(e => (console.error(e), []));
+      if (musica.length >= 5) {
+        const res = json(musica, 200, 21600);
+        ctx.waitUntil(caches.default.put(propia, res.clone()));
+        return res;
+      }
       const plano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-      const famosa = solo ? Promise.resolve([]) : deezer('search?limit=25&q=' + encodeURIComponent(q)).then(async l => {
+      const famosa = solo || musica.length ? Promise.resolve([]) : deezer('search?limit=25&q=' + encodeURIComponent(q)).then(async l => {
         const x = l.filter(x => plano(x.title_short || x.title) === plano(q)).sort((a, b) => b.rank - a.rank)[0];
         return x ? videos(await porApi(`${x.artist.name} ${x.title_short || x.title}`)).slice(0, 3) : [];
       }).catch(() => []);
@@ -369,10 +388,10 @@ export default {
           fallos.push('sin resultados');
         } catch (e) { fallos.push(e.message); }
       }
-      if (!lista.length && !fallos.includes('sin resultados')) throw new Error(fallos.join(' / '));
+      if (!lista.length && !musica.length && !fallos.includes('sin resultados')) throw new Error(fallos.join(' / '));
       // La versión "famosa" no debe retrasar la búsqueda: si tarda, se responde sin ella
       const extra = await Promise.race([famosa, new Promise(ok => setTimeout(ok, 700, null))]);
-      lista = [...new Map([...extra || [], ...lista].map(v => [v.id, v])).values()].slice(0, 15);
+      lista = [...new Map([...musica, ...extra || [], ...lista.filter(v => !musica.some(x => x.id === v.id))].map(v => [v.id, v])).values()].slice(0, 15);
       const res = json(lista, 200, lista.length ? (extra ? 21600 : 600) : 0);
       if (lista.length) ctx.waitUntil(caches.default.put(propia, res.clone()));
       return res;

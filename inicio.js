@@ -5,7 +5,7 @@ if (window.fetch && window.caches) {
   const pideRed = window.fetch.bind(window);
   window.fetch = async (url, opciones) => {
     const horas = typeof url === 'string' && !opciones && url.startsWith('/api/') && HORAS[url.slice(5).split('?')[0]];
-    const memoria = horas && await caches.open('api2').catch(() => null);
+    const memoria = horas && await caches.open('api3').catch(() => null);
     if (!memoria) return pideRed(url, opciones);
     const ya = await memoria.match(url);
     if (ya && Date.now() - ya.headers.get('x-hora') < horas * 3600000) return ya;
@@ -17,7 +17,7 @@ if (window.fetch && window.caches) {
     return r;
   };
   // Que no crezca sin fin: borra las más viejas
-  caches.open('api2').then(async m => {
+  caches.open('api3').then(async m => {
     const l = await m.keys();
     if (l.length > 800) await Promise.all(l.slice(0, 300).map(k => m.delete(k)));
   }).catch(() => {});

@@ -225,7 +225,8 @@ function estado(sonando) {
   if (cola[pos]) {
     const c = cola[pos];
     window.App?.estado(nombre(c), autores(c), sonando);
-    if (c.m?.f && window.App?.caratula) window.App.caratula(c.m.f); else window.App?.portada?.(c.id);
+    // Las portadas de YouTube Music solo las acepta la APK nueva (caratulaYt)
+    if (c.m?.f && window.App?.caratula && (c.m.f.includes('dzcdn.net') || window.App.caratulaYt)) window.App.caratula(c.m.f); else window.App?.portada?.(c.id);
     marcas();
   } // notificación de Android
   if (navigator.mediaSession && window.MediaMetadata && cola[pos]) {
