@@ -1,3 +1,28 @@
+// ───── Memoria de peticiones: lo ya consultado no se vuelve a pedir al Worker ─────
+// Horas que vale cada respuesta guardada en el teléfono
+const HORAS = { ficha: 360, album: 360, albumes: 24, artistas: 24, similares: 24, populares: 12, mix: 24, buscar: 12, sugiere: 24, corrige: 24 };
+if (window.fetch && window.caches) {
+  const pideRed = window.fetch.bind(window);
+  window.fetch = async (url, opciones) => {
+    const horas = typeof url === 'string' && !opciones && url.startsWith('/api/') && HORAS[url.slice(5).split('?')[0]];
+    const memoria = horas && await caches.open('api').catch(() => null);
+    if (!memoria) return pideRed(url, opciones);
+    const ya = await memoria.match(url);
+    if (ya && Date.now() - ya.headers.get('x-hora') < horas * 3600000) return ya;
+    let r;
+    try { r = await pideRed(url); } catch (e) { if (ya) return ya; throw e; }
+    if (!r.ok) return ya || r;
+    const t = await r.clone().text();
+    if (t !== '[]' && t !== '{}') memoria.put(url, new Response(t, { headers: { 'content-type': 'application/json', 'x-hora': Date.now() } })).catch(() => {});
+    return r;
+  };
+  // Que no crezca sin fin: borra las más viejas
+  caches.open('api').then(async m => {
+    const l = await m.keys();
+    if (l.length > 800) await Promise.all(l.slice(0, 300).map(k => m.delete(k)));
+  }).catch(() => {});
+}
+
 // Inicio estilo Spotify + preguntas de gustos
 const EST = {}, memo = new Map();
 const GENEROS = ['Corridos tumbados', 'Regional mexicano', 'Reggaetón', 'Pop', 'Bachata', 'Banda', 'Rap', 'Rock', 'Cumbia', 'Electrónica', 'Baladas', 'Salsa', 'Trap', 'Trap latino', 'Drill', 'R&B', 'Indie', 'Metal', 'K-pop', 'Dembow', 'Merengue', 'Norteño', 'Sierreño', 'Mariachi', 'Phonk', 'House', 'Jazz', 'Lo-fi'];

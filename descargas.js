@@ -25,12 +25,13 @@ async function descargaTodo(lista, b) {
   if (ocupado || !lista?.length) return;
   const faltan = lista.filter(c => !bajadas.some(x => x.id === c.id));
   let bien = 0;
+  const antes = b.textContent;
   b.disabled = true;
   for (const [n, c] of faltan.entries()) {
     b.textContent = `Descargando ${n + 1} de ${faltan.length}…`;
     if (await descargar(c, true)) bien++;
   }
-  b.disabled = false; b.textContent = '⤓ Descargar álbum';
+  b.disabled = false; b.textContent = antes;
   alert(faltan.length ? `Descargué ${bien} de ${faltan.length} canciones.` : 'Ya tienes estas canciones.');
 }
 async function descargar(c, callado) {
@@ -46,6 +47,7 @@ async function descargar(c, callado) {
     await (await caches.open(CAJA)).put('/offline/' + c.id, new Response(audio, { headers: { 'content-type': 'audio/mp4' } }));
     window.App?.limpia?.(c.id);
     bajadas.unshift({ id: c.id, t: c.t, a: c.a, m: c.m }); anota();
+    D.bajadas = [bajadas[0], ...(D.bajadas || []).filter(x => x.id !== c.id)]; guarda();
     navigator.storage?.persist?.();
     if (!callado) alert('Lista. Está en el menú, en Descargas.');
     if (location.hash === '#descargas') pinta();
@@ -77,8 +79,17 @@ audioLocal.addEventListener('ended', () => repite ? audioLocal.play() : salta(1)
 if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => mando('play'), pause: () => mando('pausa'), previoustrack: () => mando('ant'), nexttrack: () => mando('sig'), seekto: e => P().seekTo(e.seekTime) }))
   navigator.mediaSession.setActionHandler(k, f);
 
+// Las que están en tu cuenta pero no en este teléfono
+const pendientes = () => (D.bajadas || []).filter(c => !bajadas.some(x => x.id === c.id));
+function porBajar() {
+  const l = pendientes();
+  if (!l.length) return '';
+  return `<h2>En tu cuenta (${l.length})</h2><p><button class="pri" data-d="todas">Volver a descargar</button></p>` +
+    l.map(c => `<div class="fila"><span class="t"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></span><button data-d="quitar" data-id="${esc(c.id)}" aria-label="Quitar de la cuenta">✕</button></div>`).join('');
+}
+
 function descargas() {
-  return '<h1>Descargas</h1>' + (bajadas.map(c => `<div class="fila"><button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></button><button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`).join('') || '<p>Aún no has descargado nada.</p>');
+  return '<h1>Descargas</h1>' + (bajadas.map(c => `<div class="fila"><button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></button><button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`).join('') || '<p>No hay descargas en este teléfono.</p>') + porBajar();
 }
 
 document.addEventListener('click', async e => {
@@ -86,8 +97,11 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const { d, id } = b.dataset;
   if (d === 'bajar') return cola[pos] && descargar(cola[pos]);
+  if (d === 'todas') return descargaTodo(pendientes(), b);
+  if (d === 'quitar') { D.bajadas = (D.bajadas || []).filter(x => x.id !== id); guarda(); return pinta(); }
   if (d === 'suena') return toca(bajadas, bajadas.findIndex(x => x.id === id));
   if (!confirm('¿Borrar esta descarga?')) return;
   await (await caches.open(CAJA)).delete('/offline/' + id);
-  bajadas = bajadas.filter(x => x.id !== id); anota(); pinta();
+  bajadas = bajadas.filter(x => x.id !== id); anota();
+  D.bajadas = (D.bajadas || []).filter(x => x.id !== id); guarda(); pinta();
 });

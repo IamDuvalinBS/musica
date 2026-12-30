@@ -1,4 +1,3 @@
 { "name": "mambomusic", "main": "worker.js", "compatibility_date": "2026-10-01",
   "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "mambomusic", "database_id": "a54fd548-2212-4698-ac49-6b1750b8d084" }] }
-  

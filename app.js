@@ -4,8 +4,14 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 let D = { favs: [], listas: [], hist: [] };
 try { Object.assign(D, JSON.parse(localStorage.getItem('musica')) || {}); } catch {}
 const local = () => { try { localStorage.setItem('musica', JSON.stringify(D)); } catch {} };
-const guarda = () => { D.ts = Date.now(); local(); clearTimeout(espera); espera = setTimeout(sube, 3000); };
-let espera, usuario = null, doc = null;
+let usuario = null, doc = null;
+const guarda = () => { D.ts = Date.now(); local(); };
+// Para gastar pocas escrituras: se sube al cerrar la app (y al abrirla, si algo quedó pendiente)
+const subePendiente = () => doc && D.ts > (D.subido || 0) ? sube() : null;
+window.cerrando = () => {
+  try { recuerda(); P()?.pauseVideo?.(); } catch {}
+  local(); subePendiente();
+};
 let contada = false, repite = false, pidiendo = false, vistas = [], cola = [], pos = 0, azar = false, resultados = [], discos = [], yt = null, listo = false, pendiente = null, abierta = null;
 
 // Título y artistas para mostrar (el título original se sigue usando para letras y repetidas)
@@ -270,7 +276,7 @@ function recuerda() {
   const i = Math.max(0, pos - 10);
   try { localStorage.setItem('ultima', JSON.stringify({ cola: cola.slice(i, i + 50), pos: pos - i, t: P().getCurrentTime(), d: P().getDuration() })); } catch {}
 }
-addEventListener('pagehide', () => { recuerda(); local(); });
+addEventListener('pagehide', () => { recuerda(); local(); subePendiente(); }); // en el navegador
 document.addEventListener('visibilitychange', () => { if (document.hidden) { recuerda(); local(); } });
 setInterval(() => {
   const ahora = Date.now(), paso = Math.min(60, (ahora - antesT) / 1000); antesT = ahora;
@@ -341,32 +347,52 @@ if (window.firebase) {
     $('#cuenta').textContent = u ? 'Salir' : 'Entrar con Google';
     if (!u) return;
     try {
-      const ref = firebase.firestore().collection('musica').doc(u.uid);
-      const nube = (await ref.get({ source: 'server' })).data();
+      const mismo = D.uid === u.uid;
+      const r = await pideRespaldo(u, '?desde=' + (mismo ? D.ts || 0 : 0));
+      let remoto = r.status === 200 ? JSON.parse(await descomprime(r)) : null;
+      const primeraVez = r.status === 404;
+      if (primeraVez) { // trae una sola vez lo que estaba en Firestore
+        const vieja = (await firebase.firestore().collection('musica').doc(u.uid).get({ source: 'server' })).data();
+        remoto = vieja ? JSON.parse(vieja.json) : null;
+      } else if (r.status !== 200 && r.status !== 204) throw new Error('respaldo ' + r.status);
       if (usuario !== u) return;
-      const remoto = nube ? JSON.parse(nube.json) : null;
       if (!D.uid) D = junta(remoto, D); // primera vez: junta lo del teléfono con la nube
-      else if (D.uid !== u.uid || (remoto && remoto.ts > (D.ts || 0))) D = remoto || { favs: [], listas: [], hist: [] };
-      D.uid = u.uid; doc = ref; if (D.gustos) $('#alta')?.remove(); local(); sube(); pinta();
+      else if (!mismo || (remoto && remoto.ts > (D.ts || 0))) D = remoto || { favs: [], listas: [], hist: [] };
+      D.uid = u.uid; doc = u; if (D.gustos) $('#alta')?.remove();
+      if (remoto) window.aplica?.();
+      if (primeraVez) D.subido = 0; else if (D === remoto) D.subido = D.ts;
+      local(); subePendiente(); pinta();
     } catch (e) { console.error(e); if (navigator.onLine) alert('No pude sincronizar tu cuenta: ' + (e.code || e.message)); }
   });
 }
+// El respaldo viaja y se guarda comprimido (ocupa unas 4 veces menos)
+const comprime = t => new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+const descomprime = r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text();
+const pideRespaldo = async (u, extra, opciones = {}) =>
+  fetch('/api/respaldo' + extra, { ...opciones, headers: { authorization: 'Bearer ' + await u.getIdToken() } });
 function junta(a, b) {
   if (!a) return b;
   const porId = (x, y) => [...x, ...y.filter(c => !x.some(d => d.id === c.id))];
   const listas = a.listas.map(l => ({ ...l, c: porId(l.c, b.listas.find(m => m.n === l.n)?.c || []) }));
   const seg = { ...b.seg }; for (const k in a.seg) seg[k] = Math.max(a.seg[k], seg[k] || 0);
-  return { seg, semanas: { ...b.semanas, ...a.semanas }, gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
+  return { extra: a.extra || b.extra, bajadas: porId(a.bajadas || [], b.bajadas || []), seg, semanas: { ...b.semanas, ...a.semanas }, gustos: a.gustos || b.gustos, favs: porId(a.favs, b.favs), listas: [...listas, ...b.listas.filter(l => !a.listas.some(m => m.n === l.n))], hist: [...b.hist, ...a.hist].slice(0, 200), ts: Date.now() };
 }
 function sube() {
-  if (doc) return doc.set({ json: JSON.stringify(D) , ts: D.ts || Date.now() }).catch(e => console.error(e));
+  window.empaca?.();
+  if (!doc) return;
+  // La foto de los datos se toma ya: al cerrar sesión, D se vacía enseguida
+  const datos = D, u = doc, ts = D.ts || Date.now(), texto = JSON.stringify({ ...D, ts });
+  return comprime(texto).then(cuerpo => pideRespaldo(u, '?ts=' + ts, { method: 'PUT', body: cuerpo })).then(r => {
+    if (!r.ok) throw new Error('respaldo ' + r.status);
+    datos.subido = ts; if (D === datos) local();
+  }).catch(e => console.error(e));
 }
 async function cuenta() {
   if (!window.firebase) return alert('Sin conexión con Google.');
   if (usuario) {
     sube(); // sin internet queda pendiente; no bloquea el cierre
     await firebase.auth().signOut();
-    D = { favs: [], listas: [], hist: [] }; local(); return pinta();
+    D = { favs: [], listas: [], hist: [] }; local(); window.olvida?.(); return pinta();
   }
   if (window.App?.google) return window.App.google(); // en la app Android
   try { await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); }

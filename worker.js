@@ -130,9 +130,57 @@ async function listaTikTok(q) {
   return lista.filter(v => v?.play).map(v => ({ id: String(v.video_id || v.id), t: v.title || '', a: v.author?.unique_id || '', peso: +v.size || 0, url: new URL(v.play, TIKWM).href }));
 }
 
+// ───── Respaldo de cada usuario en D1 (la sesión la sigue dando Firebase) ─────
+const PROYECTO = 'maxi-bot-b7dfc';
+let llaves = null, caducan = 0, tablaLista = false;
+const b64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const leeJson = t => JSON.parse(new TextDecoder().decode(b64(t)));
+
+// Devuelve el UID solo si el token de Firebase es auténtico y sigue vigente
+async function quienEs(req) {
+  try {
+    const [c, d, firma] = (req.headers.get('authorization') || '').replace(/^Bearer /, '').split('.');
+    const cab = leeJson(c), datos = leeJson(d), ahora = Date.now() / 1000;
+    if (cab.alg !== 'RS256' || datos.aud !== PROYECTO || datos.iss !== `https://securetoken.google.com/${PROYECTO}`
+      || !(datos.exp > ahora) || !(datos.iat < ahora + 300) || !datos.sub) return null;
+    if (!llaves || Date.now() > caducan || !llaves.some(k => k.kid === cab.kid)) {
+      const r = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+      llaves = (await r.json()).keys; caducan = Date.now() + 3600000;
+    }
+    const jwk = llaves.find(k => k.kid === cab.kid);
+    if (!jwk) return null;
+    const alg = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+    const llave = await crypto.subtle.importKey('jwk', jwk, alg, false, ['verify']);
+    return await crypto.subtle.verify(alg, llave, b64(firma), new TextEncoder().encode(`${c}.${d}`)) ? datos.sub : null;
+  } catch { return null; }
+}
+
+async function respaldo(req, env, url) {
+  const uid = await quienEs(req);
+  if (!uid) return json({ e: 'sesión no válida' }, 401);
+  if (!tablaLista) {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS respaldo (uid TEXT PRIMARY KEY, ts INTEGER NOT NULL, datos BLOB NOT NULL) WITHOUT ROWID').run();
+    tablaLista = true;
+  }
+  if (req.method === 'PUT') {
+    const ts = +url.searchParams.get('ts'), datos = await req.arrayBuffer();
+    if (!ts || !datos.byteLength || datos.byteLength > 1500000) return json({ e: 'respaldo no válido' }, 400);
+    // Nunca pisa un respaldo más nuevo con uno viejo
+    await env.DB.prepare('INSERT INTO respaldo (uid, ts, datos) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET ts = ?2, datos = ?3 WHERE ?2 > respaldo.ts')
+      .bind(uid, ts, datos).run();
+    return json({ ok: true });
+  }
+  const desde = +url.searchParams.get('desde') || 0;
+  const fila = await env.DB.prepare('SELECT ts, CASE WHEN ts > ?2 THEN datos END AS datos FROM respaldo WHERE uid = ?1').bind(uid, desde).first();
+  if (!fila) return new Response(null, { status: 404 });
+  if (!fila.datos) return new Response(null, { status: 204 }); // no hay nada más nuevo
+  return new Response(new Uint8Array(fila.datos), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/respaldo') return respaldo(req, env, url).catch(e => (console.error(e), json({ e: 'no se pudo respaldar' }, 500)));
     if (url.pathname === '/api/tiktok') {
       try {
         const l = await listaTikTok((url.searchParams.get('q') || '').trim().slice(0, 300));

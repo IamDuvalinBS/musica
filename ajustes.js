@@ -23,7 +23,7 @@ function ajustes() {
       `<label class="aj col"><span><b>Mezcla suave: <output id="seg">${A.fundido}</output> s</b><small>En 0 queda apagada.</small></span><input type="range" min="0" max="12" value="${A.fundido}" data-aj="fundido"></label>`) +
     bloqueEstilo() +
     (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.')) : '') +
-    bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial y ajustes. Las descargas no se incluyen.</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
+    bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
     bloque('Aleatorio', opciones('azar', [['variado', 'No repetir canciones'], ['puro', 'Suerte pura']]));
 }
 document.addEventListener('input', e => {
@@ -66,7 +66,7 @@ async function copiaDrive(accion) {
   let id = files[0]?.id;
   if (accion === 'guardar') {
     id ||= (await pide('drive/v3/files', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: COPIA, parents: ['appDataFolder'] }) })).id;
-    await pide(`upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ D, A }) });
+    await pide(`upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify((empaca(), { D, A })) });
     return avisaCopia('Copia guardada en tu Drive.');
   }
   if (!id) return avisaCopia('Todavía no hay ninguna copia en tu Drive.');
@@ -76,7 +76,7 @@ async function copiaDrive(accion) {
   if (uid) D.uid = uid;
   Object.assign(A, copia.A);
   try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
-  guarda(); estiloControles(); corazon(); pinta();
+  aplica(); guarda(); estiloControles(); corazon(); pinta();
   avisaCopia('Copia restaurada.');
 }
 document.addEventListener('click', e => {

@@ -142,3 +142,36 @@ document.addEventListener('click', e => {
   if (q === 'fuera' && k >= 0 && k !== pos) { cola.splice(k, 1); if (k < pos) pos--; }
   pintaCola();
 });
+
+// ───── Respaldo de ajustes, algoritmo y lista de descargas (va dentro de tu cuenta) ─────
+const misAjustes = () => { const { nivel, ahorro, ...resto } = A; return resto; };
+function empaca() {
+  D.extra = { aj: misAjustes(), saltos: notas, tt: { g: gustosTT, v: vistosTT.slice(-300) } };
+  const ya = D.bajadas || [];
+  D.bajadas = [...ya, ...bajadas.filter(c => !ya.some(x => x.id === c.id))];
+}
+function aplica() {
+  const x = D.extra;
+  if (!x) return;
+  Object.assign(A, x.aj);
+  notas = x.saltos || {};
+  gustosTT = x.tt?.g || {}; vistosTT = x.tt?.v || [];
+  try {
+    localStorage.setItem('ajustes', JSON.stringify(A));
+    localStorage.setItem('saltos2', JSON.stringify(notas));
+  } catch {}
+  anotaTT(); calidad(); estiloControles();
+}
+// Al cerrar sesión, lo aprendido no se pasa a la siguiente cuenta
+function olvida() {
+  notas = {}; gustosTT = {}; vistosTT = [];
+  try { localStorage.removeItem('saltos2'); } catch {}
+  anotaTT();
+}
+// Si cambió algo de esto, se sube (guarda() espera unos segundos)
+const huella = () => JSON.stringify([misAjustes(), notas, gustosTT]);
+let huellaPrevia = huella();
+setInterval(() => {
+  const h = huella();
+  if (h !== huellaPrevia) { huellaPrevia = h; guarda(); }
+}, 10000);
