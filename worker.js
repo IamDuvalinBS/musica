@@ -271,7 +271,7 @@ export default {
     if (url.pathname === '/' && /^[\w-]{11}$/.test(cancion)) {
       const dato = k => (url.searchParams.get(k) || '').slice(0, 200);
       const metas = {
-        'og:site_name': 'DarkSar Music', 'og:title': dato('t') || 'Canción', 'og:description': `${dato('a')} · Escúchala en DarkSar Music`,
+        'og:site_name': 'DarkStar Music', 'og:title': dato('t') || 'Canción', 'og:description': `${dato('a')} · Escúchala en DarkStar Music`,
         'og:image': `https://i.ytimg.com/vi/${cancion}/hqdefault.jpg`, 'og:url': url.href, 'og:type': 'music.song',
       };
       const limpio = v => v.replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`);

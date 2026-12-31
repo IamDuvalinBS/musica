@@ -55,7 +55,7 @@ function dibujaTarjeta(lienzo, c, img, color, logo) {
   x.font = '800 66px Figtree, sans-serif'; x.fillText(corta(nombre(c), 780), 150, 1250);
   x.fillStyle = '#ffffffcc'; x.font = '600 46px Figtree, sans-serif'; x.fillText(corta(autores(c), 780), 150, 1325);
   if (logo) x.drawImage(logo, 150, 1390, 80, 80);
-  x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '700 42px Figtree, sans-serif'; x.fillText('DarkSar Music', 250, 1445);
+  x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '700 42px Figtree, sans-serif'; x.fillText('DarkStar Music', 250, 1445);
   x.textAlign = 'center'; x.font = '600 28px Figtree, sans-serif'; x.fillText('No afiliado con los artistas o propietarios de la música', 540, 1640);
 }
 function dibujaQR(lienzo, url) {
