@@ -306,3 +306,33 @@ a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opaci
 @keyframes v-destello{0%,55%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
 .ahorro #viva *{animation:none!important}
 @media (prefers-reduced-motion:reduce){#viva *{animation:none!important}}
+
+/* El toque de cada disco */
+#viva{container-type:size}
+#dock.full:not(.grande) #video.conviva{-webkit-mask-image:linear-gradient(transparent,#000 6%,#000 74%,transparent);mask-image:linear-gradient(transparent,#000 6%,#000 74%,transparent)}
+#viva span{position:absolute;bottom:0;font-size:7cqw;opacity:0;animation:v-flota var(--dura) linear var(--r) infinite}
+@keyframes v-flota{0%{opacity:0;transform:translateY(0) rotate(-15deg)}20%,70%{opacity:.85}100%{opacity:0;transform:translateY(-85cqh) rotate(20deg)}}
+#viva .arana{position:absolute;top:0;width:calc(16cqw*var(--e));animation:v-cuelga var(--dura) ease-in-out var(--r) infinite}
+#viva .arana::before{content:"";position:absolute;left:50%;bottom:80%;height:100cqh;width:1px;background:#c084fc}
+#viva .arana svg{display:block;width:100%;filter:drop-shadow(0 0 5px #a855f7)}
+@keyframes v-cuelga{0%,100%{transform:translateY(-14cqh)}45%,60%{transform:translateY(var(--largo)) rotate(6deg)}}
+/* El emblema late despacio una vez por vuelta; el resto de la portada no se mueve */
+#viva.quieta i,#viva.quieta b{animation:none;background-color:transparent}#viva.quieta b{display:none}
+#viva .emblema{position:absolute;inset:0;background:center/cover;transform-origin:50% 45%;-webkit-mask-image:radial-gradient(circle at 50% 45%,#000 34%,transparent 43%);mask-image:radial-gradient(circle at 50% 45%,#000 34%,transparent 43%);animation:v-corazon 10s ease-in-out infinite}
+@keyframes v-corazon{0%,55%,100%{transform:scale(1)}72%{transform:scale(1.09);filter:brightness(1.15)}88%{transform:scale(1)}}
+/* La cabra: salta desde la portada, escribe el nombre y se va. Vuelta de 10 s */
+#viva.cabra i{animation:v-oscurece 10s linear infinite}
+@keyframes v-oscurece{0%,8%,68%,100%{filter:none}16%,60%{filter:brightness(.6)}}
+#viva .cabra{position:absolute;left:-2%;bottom:12%;width:50cqw;transform-origin:50% 100%;filter:drop-shadow(0 8px 14px #000a);animation:v-salta 10s ease-in-out infinite}
+#viva .cabra>*{display:block;width:100%}
+@keyframes v-salta{0%,6%{opacity:0;transform:translate(24cqw,-20cqh) scale(.1)}10%{opacity:1;transform:translate(10cqw,-30cqh) scale(.8) rotate(-12deg)}16%{opacity:1;transform:translate(-4cqw,6cqh) scale(1.2)}20%{opacity:1;transform:translate(-4cqw,0) scale(1)}58%{opacity:1;transform:translate(0,0) scale(1.03)}64%{opacity:1;transform:translate(8cqw,-18cqh) scale(.8) rotate(10deg)}70%,100%{opacity:0;transform:translate(24cqw,-20cqh) scale(.1)}}
+#viva .pata{transform-origin:150px 215px;animation:v-pata 10s linear infinite}
+@keyframes v-pata{0%,22%,56%,100%{transform:none}26%,34%,42%,50%{transform:rotate(-16deg) translateY(-22px)}30%,38%,46%,54%{transform:rotate(12deg) translateY(-6px)}}
+#viva .escribe{position:absolute;z-index:2;right:4%;top:18%;text-align:center;color:#fff;font:800 10cqw/1 Figtree,sans-serif;text-shadow:0 2px 10px #000}
+#viva .escribe em{display:block;font:700 9cqw/1.1 "Caveat",cursive;clip-path:inset(0 100% 0 0);animation:v-trazo1 10s linear infinite}
+#viva .escribe{animation:v-borra 10s linear infinite}
+#viva .escribe u{display:block;text-decoration:none;clip-path:inset(0 100% 0 0);animation:v-trazo2 10s linear infinite}
+@keyframes v-trazo1{0%,24%{clip-path:inset(0 100% 0 0)}40%,100%{clip-path:inset(0 -8% 0 0)}}
+@keyframes v-trazo2{0%,40%{clip-path:inset(0 100% 0 0)}55%,100%{clip-path:inset(-10% -10% -10% -10%)}}
+@keyframes v-borra{0%,66%{opacity:1}72%,100%{opacity:0}}
+.ahorro #viva .cabra,.ahorro #viva span,.ahorro #viva .arana{display:none}
