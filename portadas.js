@@ -9,6 +9,29 @@ const PAQUETES = {
     { t: 'Éxodo', efecto: 'brasas', dura: 8 },
     { t: 'Dinastía', efecto: 'camara', dura: 15 },
   ],
+  'Gabito Ballesteros': [
+    { t: 'THE GB', efecto: 'polvo', dura: 12 },
+    { t: 'Ya No Se Llevan Serenatas', efecto: 'destello', dura: 9 },
+    { t: 'De Mis Favoritas En Vivo, Vol. 1', efecto: 'brasas', dura: 8 },
+    { t: 'Levemente En Vivo Desde Hermosillo', efecto: 'camara', dura: 15 },
+  ],
+  'Fuerza Regida': [
+    { t: 'Del Barrio Hasta Aquí', efecto: 'latido', dura: 6 },
+    { t: 'Adicto', efecto: 'colores', dura: 10 },
+    { t: 'Otro Pedo, Otro Mundo', efecto: 'polvo', dura: 12 },
+    { t: 'Del Barrio Hasta Aquí, Vol. 2', efecto: 'destello', dura: 9 },
+    { t: 'Pa Que Hablen', efecto: 'brasas', dura: 8 },
+    { t: 'Sigan Hablando', efecto: 'camara', dura: 15 },
+    { t: 'Pa Las Baby\'s y Belikeada', efecto: 'latido', dura: 6 },
+    { t: 'Pero No Te Enamores', efecto: 'colores', dura: 10 },
+    { t: '111XPANTIA', efecto: 'polvo', dura: 12 },
+  ],
+  'Oscar Maydon': [
+    { t: 'GXLE <3', efecto: 'latido', dura: 6 },
+    { t: 'Distorsión', efecto: 'colores', dura: 10 },
+    { t: 'Rico o Muerto, Vol. 1', efecto: 'brasas', dura: 8 },
+    { t: 'MÚSICA EN MI JETSKI', efecto: 'destello', dura: 9 },
+  ],
 };
 const CAJA_VIVAS = 'mambo-portadas-vivas';
 let vivas = {}, bajandoViva = '';
