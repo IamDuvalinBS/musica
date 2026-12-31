@@ -32,7 +32,7 @@ function ajustes() {
       bloque('Calidad con wifi', '<p>Afecta portadas y extras. La del audio y video la decide YouTube.</p>' + opciones('wifi', niveles)) +
       bloque('Calidad con datos móviles', '<p>Baja quita recomendaciones y mezcla para gastar menos.</p>' + opciones('datos', niveles))],
     estilo: ['Apariencia', 'Tema, botones e icono', () => bloque('Tema', '<p><button class="pri" data-a="tema">Cambiar claro u oscuro</button></p>') +
-      bloque('Cómo se marca la letra', opciones('marca', [['normal', 'Normal (solo se ilumina)'], ['burbuja', 'Burbuja que rebota'], ['coche', 'Cochecito'], ['neon', 'Neón'], ['marcador', 'Marcatextos']])) + (window.bloqueEstilo?.() || '') + (window.bloqueVivas?.() || '')],
+      bloque('Cómo se marca la letra', opciones('marca', [['normal', 'Normal (solo se ilumina)'], ['burbuja', 'Burbuja lupa'], ['coche', 'Cochecito'], ['neon', 'Neón'], ['marcador', 'Marcatextos']])) + (window.bloqueEstilo?.() || '') + (window.bloqueVivas?.() || '')],
     gustos: ['Mis gustos', 'Artistas, géneros e idioma', () => bloque('Mis gustos', '<p>Con esto armo tus recomendaciones.</p><p><button class="pri" data-a="gustos">Cambiar mis gustos</button></p>')],
     cuenta: ['Copias y anuncios', 'Google Drive y publicidad', () =>
       bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +

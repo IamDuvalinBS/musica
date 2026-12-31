@@ -69,6 +69,7 @@ async function cargaLetra() {
     renglones = l;
     el.className = 'karaoke'; el.scrollTop = 0;
     el.innerHTML = renglones.map((r, i) => `<p data-r="${i}"><span>${esc(r.x)}</span></p>`).join('');
+    el.dataset.armado = '';
     $('#sync').classList.remove('sin');
   }
 }
@@ -89,6 +90,7 @@ setInterval(() => {
   while (renglones[n + 1]?.t <= t) n++;
   const ps = el.children;
   el.dataset.marca = A.marca;
+  if (el.dataset.armado !== A.marca) armaLetra(el);
   if (n !== renglon) {
     renglon = n;
     [...ps].forEach((p, k) => p.className = k === n ? 'on' : k < n ? 'ya' : '');
@@ -100,7 +102,87 @@ setInterval(() => {
     ps[n].style.setProperty('--p', f * 100 + '%');
     ps[n].style.setProperty('--f', f);
   }
+  if (porLetra() && !cuadro) cuadro = requestAnimationFrame(mueveMarca);
 }, 120);
+
+// ───── Burbuja (lupa) y cochecito: avanzan letra por letra ─────
+const porLetra = () => A.marca === 'burbuja' || A.marca === 'coche';
+const CARRO = `<svg viewBox="0 0 64 28"><path class="luz" d="M58 17l20-6v14z"/><path fill="#ff4d8d" d="M3 21v-7q0-2 3-2l8-1 8-8q1-1 3-1h13q2 0 4 2l8 8 8 2q4 1 4 5v2q0 2-2 2H5q-2 0-2-2z"/><path fill="#7b5cff" d="M3 18h58v3q0 2-2 2H5q-2 0-2-2z"/><path fill="#dff1ff" d="M17 11l7-6h7v6zm17-6h5l7 6H34z"/><path fill="#ffe27a" d="M56 14q4 1 5 3h-5z"/><g class="rueda"><circle cx="17" cy="22" r="5.5"/><path d="M17 17.500v9M12.500 22h9"/></g><g class="rueda"><circle cx="49" cy="22" r="5.5"/><path d="M49 17.500v9M44.500 22h9"/></g></svg><s></s><s></s><s></s>`;
+let cuadro = 0, marcado = null, avance = 0, reloj0 = 0, marcaT = 0;
+
+// Cada letra va en su propia etiqueta; las palabras no se parten entre renglones
+function armaLetra(el) {
+  [...el.children].forEach((p, i) => {
+    const x = renglones[i].x;
+    p.innerHTML = porLetra()
+      ? x.split(/\s+/).filter(Boolean).map(w => `<b>${Array.from(w, l => `<i>${esc(l)}</i>`).join('')}</b>`).join(' ')
+      : `<span>${esc(x)}</span>`;
+  });
+  el.dataset.armado = A.marca;
+  marcado = null;
+}
+function limpiaMarca() {
+  if (!marcado) return;
+  marcado.querySelector('u')?.remove();
+  marcado.querySelectorAll('i').forEach(i => { i.className = ''; i.style.transform = ''; });
+  marcado = null;
+}
+function mueveMarca(ahora) {
+  cuadro = 0;
+  const el = $('#letra'), p = el.children[renglon];
+  if (!porLetra() || el.hidden || document.hidden || !$('#dock').classList.contains('full')) return;
+  cuadro = requestAnimationFrame(mueveMarca);
+  if (!p || !p.querySelector('i')) return limpiaMarca();
+  const letras = [...p.querySelectorAll('i')];
+  const tipo = A.marca === 'coche' ? 'carro' : 'gota';
+  if (p !== marcado) {
+    limpiaMarca(); marcado = p;
+    p.insertAdjacentHTML('beforeend', `<u class="${tipo}" aria-hidden="true">${tipo === 'carro' ? CARRO : ''}</u>`);
+    avance = 0;
+  }
+  // El reproductor avisa la hora a saltos: entre aviso y aviso se calcula para que no vaya a tirones
+  const t = P()?.getCurrentTime?.() || 0;
+  if (t !== reloj0) { reloj0 = t; marcaT = ahora; }
+  const ya = t + (andando ? Math.min(0.5, (ahora - marcaT) / 1000) : 0) + desfase;
+  const ini = renglones[renglon].t, fin = Math.min(renglones[renglon + 1]?.t ?? ini + 4, ini + 7);
+  const meta = Math.max(0, Math.min(1, (ya - ini) / ((fin - ini) * 0.85))) * (letras.length - 1);
+  avance += (meta - avance) * (A.ahorro ? 1 : 0.18);
+
+  const k = Math.floor(avance), a = letras[k], b = letras[k + 1] || a;
+  const medio = l => l.offsetLeft + l.offsetWidth / 2;
+  const mismo = Math.abs(a.offsetTop - b.offsetTop) < 4;
+  const x = medio(a) + (mismo ? (medio(b) - medio(a)) * (avance - k) : 0);
+  const u = p.querySelector('u'), tam = parseFloat(getComputedStyle(p).fontSize);
+  // Nunca se sale del renglón
+  const dentro = (v, ancho) => Math.max(0, Math.min(v, p.clientWidth - ancho));
+
+  if (tipo === 'carro') {
+    const ancho = tam * 1.7;
+    u.style.width = ancho + 'px';
+    u.style.transform = `translate(${dentro(x - ancho * 0.75, ancho)}px, ${a.offsetTop + a.offsetHeight - 2}px)`;
+    letras.forEach((l, n) => l.className = n <= avance + 0.5 ? 'si' : '');
+    return;
+  }
+  const ancho = tam * 2.4, alto = tam * 1.7, radio = ancho * 0.55;
+  u.style.width = ancho + 'px'; u.style.height = alto + 'px';
+  u.style.transform = `translate(${dentro(x - ancho / 2, ancho)}px, ${a.offsetTop + a.offsetHeight / 2 - alto / 2}px)`;
+  // Lupa: la letra del centro es la más grande
+  const renglonVisual = letras.map(l => Math.abs(l.offsetTop - a.offsetTop) < 4);
+  const escala = letras.map((l, n) => {
+    const d = (medio(l) - x) / radio;
+    return renglonVisual[n] && Math.abs(d) < 1 ? 1 + 0.45 * (1 - d * d) ** 2 : 1;
+  });
+  // Las vecinas se hacen a un lado justo lo que creció cada una, para que no se encimen
+  const extra = letras.map((l, n) => l.offsetWidth * (escala[n] - 1));
+  const centro = letras.reduce((s, l, n) => s + extra[n] * Math.max(0, Math.min(1, (x - l.offsetLeft) / (l.offsetWidth || 1))), 0);
+  let antes = 0;
+  letras.forEach((l, n) => {
+    l.className = n <= avance + 0.5 ? 'si' : '';
+    if (!renglonVisual[n]) return void (l.style.transform = '');
+    l.style.transform = `translate(${antes + extra[n] / 2 - centro}px, 0) scale(${escala[n]})`;
+    antes += extra[n];
+  });
+}
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-est],[data-des],[data-r]');

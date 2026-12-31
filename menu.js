@@ -151,23 +151,6 @@ document.addEventListener('click', e => {
 });
 
 // ───── Más opciones de la canción que suena ─────
-const enlaceDe = c => `${location.origin}/?${new URLSearchParams({ c: c.id, t: c.t, a: c.a })}`;
-function globito(texto) {
-  const p = document.createElement('p');
-  p.id = 'globito'; p.setAttribute('role', 'status'); p.textContent = texto;
-  document.body.append(p); setTimeout(() => p.remove(), 2200);
-}
-async function copia(url) {
-  try { await navigator.clipboard.writeText(url); globito('Enlace copiado'); }
-  catch { prompt('Copia el enlace:', url); }
-}
-async function comparte(c) {
-  const url = enlaceDe(c), texto = `${nombre(c)} - ${autores(c)}`;
-  if (window.App?.comparte) return App.comparte(`${texto}\n${url}`);
-  if (!navigator.share) return copia(url);
-  try { await navigator.share({ title: texto, text: texto, url }); }
-  catch (e) { if (e.name !== 'AbortError') copia(url); }
-}
 function opciones_cancion(c) {
   if (!c) return;
   let h = document.querySelector('#hoja');

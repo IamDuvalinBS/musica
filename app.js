@@ -219,7 +219,8 @@ async function trae_mas() {
 // Botón atrás del teléfono: primero cierra lo que esté encima
 window.atras = () => {
   const menu = $('#menu').classList, dock = $('#dock').classList;
-  if (menu.contains('abierto')) menu.remove('abierto');
+  if ($('#hoja')) $('#hoja').remove();
+  else if (menu.contains('abierto')) menu.remove('abierto');
   else if ($('#cola').classList.contains('abierta')) $('#cola [data-q=lista]').click();
   else if (dock.contains('full') && dock.contains('grande')) dock.remove('grande');
   else if (dock.contains('full')) dock.remove('full');

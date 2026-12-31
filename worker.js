@@ -292,6 +292,17 @@ export default {
         return new Response(r.body, { status: r.status, headers: h });
       } catch (e) { return json({ e: e.message }, 502); }
     }
+    // La portada pasa por aquí para poder dibujarla en la tarjeta de compartir
+    if (url.pathname === '/api/portada') {
+      try {
+        const u = new URL(url.searchParams.get('u'));
+        if (u.protocol !== 'https:' || !/(^|\.)(ytimg\.com|googleusercontent\.com|dzcdn\.net)$/.test(u.hostname)) return json({ e: 'enlace no permitido' }, 400);
+        const r = await fetch(u);
+        const tipo = r.headers.get('content-type') || '';
+        if (!r.ok || !/^image\/(jpeg|png|webp)/.test(tipo)) return json({ e: 'sin portada' }, 502);
+        return new Response(r.body, { headers: { 'content-type': tipo, 'cache-control': 'public, max-age=86400' } });
+      } catch { return json({ e: 'sin portada' }, 502); }
+    }
     if (url.pathname === '/api/offline') {
       const id = url.searchParams.get('v') || '';
       if (!/^[\w-]{11}$/.test(id)) return json({ e: 'id inválido' }, 400);

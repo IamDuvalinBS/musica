@@ -229,14 +229,33 @@ a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opaci
 /* Letra: cambios suaves y decoraciones */
 .karaoke p{transition:transform .65s cubic-bezier(.33,1,.3,1),opacity .65s ease,filter .65s ease}
 .karaoke p span{transition:text-shadow .5s ease}
-.karaoke[data-marca=burbuja] p,.karaoke[data-marca=coche] p{display:table;position:relative;max-width:100%}
-.karaoke[data-marca=burbuja] p.on::before{content:'';position:absolute;top:-2px;left:var(--p,0%);width:14px;height:14px;margin-left:-7px;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#fff,#ff4d8d 45%,#7c5cff);box-shadow:0 0 12px #ff4d8d;transition:left .14s linear;animation:rebota .48s cubic-bezier(.3,0,.7,1) infinite alternate}
-@keyframes rebota{from{translate:0 -8px}to{translate:0 7px;scale:1.15 .85}}
-.karaoke[data-marca=coche] p{padding-bottom:30px!important}
-.karaoke[data-marca=coche] p.on::before{content:'';position:absolute;left:0;right:44px;bottom:9px;height:3px;border-radius:3px;background:linear-gradient(90deg,#ff4d8d var(--p,0%),#ffffff26 var(--p,0%))}
-.karaoke[data-marca=coche] p.on::after{content:'';position:absolute;bottom:9px;left:calc((100% - 44px - 38px) * var(--f));width:38px;height:21px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 22'%3E%3Cpath fill='%23ff4d8d' d='M3 16v-5l6-1 5-7h13l6 7 4 1q2 1 2 3v2z'/%3E%3Cpath fill='%23cfe9ff' d='M15 5h5v5h-9zM22 5h4l4 5h-8z'/%3E%3Cg fill='%23222' stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='11' cy='17' r='4'/%3E%3Ccircle cx='31' cy='17' r='4'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;transition:left .14s linear;animation:motor .22s linear infinite alternate}
-@keyframes motor{to{translate:0 -1.5px}}
+.karaoke b{font:inherit;display:inline-block;white-space:nowrap}
+.karaoke i{font-style:normal;display:inline-block;position:relative;z-index:1}
+.karaoke p.on i{color:var(--mu)}.karaoke p.on i.si{color:var(--tx)}
+.karaoke u{position:absolute;left:0;top:0;pointer-events:none;text-decoration:none}
+.karaoke[data-marca=burbuja] p{position:relative;padding-left:12px!important;line-height:1.55}
+/* Burbuja de jabón: por dentro casi transparente, borde de colores y brillo arriba */
+.gota{border-radius:99px;border:1.500px solid transparent;
+  background:radial-gradient(120% 100% at 50% 0,#ffffff2e,#ffffff05 45%,#7b5cff33) padding-box,
+    linear-gradient(var(--s),var(--s)) padding-box,
+    linear-gradient(120deg,#7ef3ff,#b69bff 35%,#ff8fc0 65%,#ffe9a3) border-box;
+  box-shadow:inset 0 -6px 12px #7b5cff40,inset 0 4px 10px #ffffff26,0 4px 14px #0006}
+.gota::before{content:"";position:absolute;left:14%;top:9%;width:26%;height:16%;border-radius:99px;background:#fff;opacity:.75;filter:blur(1px);rotate:-10deg}
+.gota::after{content:"";position:absolute;right:13%;bottom:12%;width:7px;height:7px;border-radius:50%;background:#fff9}
+.karaoke[data-marca=coche] p{position:relative;line-height:1.85}
+.carro{aspect-ratio:64/28;z-index:2}
+.carro svg{position:relative;display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 4px #0008);animation:motor .24s ease-in-out infinite alternate}
+.carro::before{content:"";position:absolute;right:90%;bottom:24%;width:200%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#7b5cff,#ff4d8d)}
+.carro .luz{fill:#ffe27a;opacity:.28}
+.carro .rueda{transform-box:fill-box;transform-origin:center;animation:rueda .4s linear infinite}
+.carro .rueda circle{fill:#15121f;stroke:#f8f6ff;stroke-width:2}.carro .rueda path{stroke:#a7a1bd;stroke-width:1.500}
+.carro s{position:absolute;left:-6px;bottom:2px;width:8px;height:8px;border-radius:50%;background:#cfc9e6;opacity:0;animation:humo .9s ease-out infinite}
+.carro s:nth-of-type(2){animation-delay:.3s}.carro s:nth-of-type(3){animation-delay:.6s}
+@keyframes rueda{to{rotate:1turn}}
+@keyframes humo{0%{opacity:.7;transform:scale(.4)}100%{opacity:0;transform:translate(-26px,-10px) scale(1.6)}}
+@keyframes motor{to{translate:0 -1.500px}}
+.ahorro .carro *,.ahorro .carro::before{animation:none!important}
+@media (prefers-reduced-motion:reduce){.carro *{animation:none!important}}
 .karaoke[data-marca=neon] p.on span{background:none;color:#fff;text-shadow:0 0 6px #ff4d8d,0 0 16px #ff4d8d,0 0 30px #7c5cff;animation:neon 1.6s ease-in-out infinite alternate}
 @keyframes neon{to{text-shadow:0 0 3px #ff4d8d,0 0 9px #ff4d8d,0 0 18px #7c5cff}}
 .karaoke[data-marca=marcador] p.on span{background:linear-gradient(90deg,#ff4d8d8c,#7c5cff8c) no-repeat left/var(--p,0%) 100%;color:var(--tx);-webkit-background-clip:border-box;background-clip:border-box;border-radius:8px;padding:0 4px}
@@ -314,7 +333,8 @@ a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opaci
 @keyframes v-chispa{0%,100%{opacity:0;transform:scale(.3) translateY(0)}50%{opacity:1;transform:scale(1.2) translateY(-4cqh) rotate(25deg)}}
 #viva .oro{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffd76a88 48%,#fff3c4aa 52%,transparent 65%),radial-gradient(circle at 50% 110%,#c8941f99,transparent 65%);background-size:280% 100%,100% 100%;mix-blend-mode:soft-light;animation:v-oro var(--dura) ease-in-out infinite alternate}
 @keyframes v-oro{from{background-position:100% 0,0 0}to{background-position:0 0,0 0}}
-#viva .tarantulas{position:absolute;inset:0;width:100%;height:100%}
+#viva .tarantulas{display:none}
+#arana{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
 /* El emblema da una vuelta despacio y descansa; detrás se difumina para que no se vea doble */
 #viva.quieta i,#viva.quieta b{animation:none;background-color:transparent}#viva.quieta b{display:none}
 #viva .emblema,#viva .tapado{position:absolute;inset:0;background:center/cover;-webkit-mask-image:radial-gradient(circle closest-side at 50% 45%,#000 84%,transparent 94%);mask-image:radial-gradient(circle closest-side at 50% 45%,#000 84%,transparent 94%)}
@@ -337,6 +357,17 @@ a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opaci
 @keyframes v-trazo1{0%,24%{clip-path:inset(0 100% 0 0)}40%,100%{clip-path:inset(0 -8% 0 0)}}
 @keyframes v-trazo2{0%,40%{clip-path:inset(0 100% 0 0)}55%,100%{clip-path:inset(-10% -10% -10% -10%)}}
 @keyframes v-borra{0%,66%{opacity:1}72%,100%{opacity:0}}
-.ahorro #viva .cabra,.ahorro #viva span,.ahorro #viva .tarantulas{display:none}
+.ahorro #viva .cabra,.ahorro #viva span,.ahorro #arana{display:none}
 #modo{position:absolute;top:14px;right:20px;z-index:4;background:#0008;color:#fff;border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px}
 #dock:not(.full) #modo,#dock.grande #modo{display:none}
+
+/* Hoja de compartir */
+#hoja .compartir{max-height:94vh}
+.compartir .arriba{display:flex;align-items:center;justify-content:space-between}.compartir .arriba button{font-size:20px;padding:8px 4px}
+.compartir canvas{display:block;margin:8px auto 14px;max-width:100%;height:min(46vh,480px)}
+.compartir canvas.qr{width:min(70vw,300px);height:auto;border-radius:16px;image-rendering:pixelated}
+.colores{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:4px;min-height:48px}
+.colores button{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid transparent}
+.colores button.on{border-color:var(--tx);box-shadow:inset 0 0 0 3px var(--s)}
+.compartir .grande{width:100%;margin:12px 0 10px;padding:15px}
+.compartir .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compartir .par button{border:1px solid var(--mu);border-radius:14px;padding:14px 6px;font-weight:700}
