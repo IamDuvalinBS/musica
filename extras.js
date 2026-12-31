@@ -5,7 +5,7 @@ const ANTSIG = {
   simple: ['M17 5v14L6 12z', 'M7 5v14l11-7z'],
 };
 const PAUSAS = { gruesa: 'M6 5h4v14H6zm8 0h4v14h-4z', media: 'M7 5h3v14H7zm7 0h3v14h-3z', fina: 'M8 5h2v14H8zm6 0h2v14h-2z' };
-const ICONOS = [['clasico', 'Clásico'], ['noche', 'Noche'], ['nota', 'Nota']];
+const ICONOS = [['clasico', '<img src="logo.png" alt="">Gota'], ['noche', '<img src="logo-diamante.png" alt="">Diamante'], ['nota', 'Nota']];
 const dibujo = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 
 function estiloControles() {

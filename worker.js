@@ -266,6 +266,19 @@ async function clipYtm(q, titulo) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // Enlace de una canción: WhatsApp y otros leen estos datos para mostrar portada y nombre
+    const cancion = url.searchParams.get('c') || '';
+    if (url.pathname === '/' && /^[\w-]{11}$/.test(cancion)) {
+      const dato = k => (url.searchParams.get(k) || '').slice(0, 200);
+      const metas = {
+        'og:site_name': 'DarkSar Music', 'og:title': dato('t') || 'Canción', 'og:description': `${dato('a')} · Escúchala en DarkSar Music`,
+        'og:image': `https://i.ytimg.com/vi/${cancion}/hqdefault.jpg`, 'og:url': url.href, 'og:type': 'music.song',
+      };
+      const limpio = v => v.replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`);
+      return new HTMLRewriter().on('head', { element: e => {
+        for (const [k, v] of Object.entries(metas)) e.append(`<meta property="${k}" content="${limpio(v)}">`, { html: true });
+      } }).transform(await env.ASSETS.fetch(new Request(url.origin + '/')));
+    }
     if (url.pathname === '/api/respaldo') return respaldo(req, env, url).catch(e => (console.error(e), json({ e: 'no se pudo respaldar' }, 500)));
     if (url.pathname === '/api/tiktok') {
       try {

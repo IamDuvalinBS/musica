@@ -59,7 +59,7 @@ function estadisticas() {
     ${todas.slice(1).map(k => `<details><summary>${rango(k)}</summary><p>${minutos(seg[k] || 0)} minutos</p>${una(k)}</details>`).join('')}`;
 }
 function perfil(u) {
-  const foto = u?.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc((u?.displayName || 'M')[0]);
+  const foto = u?.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc((u?.displayName || 'D')[0]);
   document.querySelectorAll('.avatar').forEach(e => e.innerHTML = foto);
   $('#nombre').textContent = u?.displayName || 'Invitado';
 }

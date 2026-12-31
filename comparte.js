@@ -35,7 +35,7 @@ function colorDe(img) {
   const k = Math.min(1, 150 / Math.max(1, (p[0] * 3 + p[1] * 6 + p[2]) / 10));
   return '#' + p.map(v => Math.round(v * k).toString(16).padStart(2, '0')).join('');
 }
-function dibujaTarjeta(lienzo, c, img, color) {
+function dibujaTarjeta(lienzo, c, img, color, logo) {
   const x = lienzo.getContext('2d');
   const caja = (px, py, w, h, r) => { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); };
   const corta = (t, max) => { if (x.measureText(t).width <= max) return t; while (t && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
@@ -54,9 +54,8 @@ function dibujaTarjeta(lienzo, c, img, color) {
   x.textAlign = 'left'; x.fillStyle = '#fff';
   x.font = '800 66px Figtree, sans-serif'; x.fillText(corta(nombre(c), 780), 150, 1250);
   x.fillStyle = '#ffffffcc'; x.font = '600 46px Figtree, sans-serif'; x.fillText(corta(autores(c), 780), 150, 1325);
-  x.fillStyle = '#ff4d8d'; x.beginPath(); x.arc(182, 1430, 32, 0, 7); x.fill();
-  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 36px Figtree, sans-serif'; x.fillText('M', 182, 1443);
-  x.textAlign = 'left'; x.font = '700 42px Figtree, sans-serif'; x.fillText('Mambo Music', 232, 1445);
+  if (logo) x.drawImage(logo, 150, 1390, 80, 80);
+  x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '700 42px Figtree, sans-serif'; x.fillText('DarkSar Music', 250, 1445);
   x.textAlign = 'center'; x.font = '600 28px Figtree, sans-serif'; x.fillText('No afiliado con los artistas o propietarios de la música', 540, 1640);
 }
 function dibujaQR(lienzo, url) {
@@ -81,7 +80,7 @@ async function comparte(c) {
     <div class="par"><button data-s="copia">Copiar enlace</button><button data-s="qr">Compartir QR</button></div></div>`;
   document.body.append(h);
   const lienzo = h.querySelector('.tarjeta'), qr = h.querySelector('.qr'), envia = h.querySelector('[data-s=envia]');
-  let img = null, archivo = null, turno = 0, enQR = false;
+  let img = null, logo = null, archivo = null, turno = 0, enQR = false;
 
   // El archivo se prepara antes de tocar "Compartir": el teléfono solo deja compartir justo al tocar
   const prepara = () => {
@@ -96,7 +95,7 @@ async function comparte(c) {
     if (!b) return;
     e.stopPropagation();
     if (b.dataset.color) {
-      dibujaTarjeta(lienzo, c, img, b.dataset.color);
+      dibujaTarjeta(lienzo, c, img, b.dataset.color, logo);
       h.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('on', x === b));
       return prepara();
     }
@@ -126,12 +125,12 @@ async function comparte(c) {
     }
   };
 
-  img = await portadaGrande(c);
+  [img, logo] = await Promise.all([portadaGrande(c), cargaImagen('logo.png').catch(() => null)]);
   await document.fonts?.load('800 66px Figtree').catch(() => {});
   if (!h.isConnected) return;
   const colores = [colorDe(img), ...COLORES];
   h.querySelector('.colores').innerHTML = colores.map((k, i) => `<button data-color="${k}" style="background:${k}" class="${i ? '' : 'on'}" aria-label="Color ${i + 1}"></button>`).join('');
-  dibujaTarjeta(lienzo, c, img, colores[0]);
+  dibujaTarjeta(lienzo, c, img, colores[0], logo);
   prepara();
   envia.disabled = false; envia.textContent = 'Compartir';
 }
