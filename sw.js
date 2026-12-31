@@ -1,6 +1,6 @@
 // Guarda la app para que abra sin internet (primero la red, si falla la copia)
-const C = 'mambo-43';
-const BASE = ['./', 'style.css', 'inicio.js', 'menu.js', 'ajustes.js', 'descargas.js', 'tiktok.js', 'app.js', 'extras.js', 'tarantula.js', 'portadas.js', 'qr.js', 'comparte.js', 'logo.png', 'logo-diamante.png',
+const C = 'mambo-44';
+const BASE = ['./', 'style.css', 'inicio.js', 'menu.js', 'ajustes.js', 'descargas.js', 'tiktok.js', 'app.js', 'extras.js', 'tarantula.js', 'portadas.js', 'qr.js', 'comparte.js', 'mp4.js', 'logo.png', 'logo-diamante.png',
   ...['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => Promise.allSettled(BASE.map(u => c.add(u)))).then(() => skipWaiting())));
 // Borra las copias de versiones anteriores, que se quedaban ocupando espacio
