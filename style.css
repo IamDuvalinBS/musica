@@ -277,9 +277,32 @@ a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opaci
 #dock.full::before{content:"";position:absolute;top:0;left:0;right:0;height:75vh;z-index:-1;pointer-events:none;background:var(--arte) center/cover;filter:blur(45px);opacity:.55;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
 #dock.full [data-a=cerrar]{position:absolute;top:14px;left:20px;z-index:3;text-shadow:0 1px 6px #000}
 #dock.full:not(.grande) #video{margin:-16px -20px -34px;aspect-ratio:4/3;border-radius:0;background:transparent;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 60%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 60%,transparent)}
-#dock.full:not(.grande) #video>:not(#tapa){left:-16.67%;width:133.34%}
+#dock.full:not(.grande) #video>:not(#tapa,#viva){left:-16.67%;width:133.34%}
 #dock.full:not(.grande) #video>#tapa{background-size:cover;background-color:transparent}
 .ahorro #dock.full:not(.grande) #video iframe{width:66.67%!important}
 #dock.full:not(.grande) .info{position:relative;z-index:1}
 #globito{position:fixed;left:50%;translate:-50% 0;bottom:90px;z-index:70;background:var(--tx);color:var(--bg);border-radius:99px;padding:10px 18px;font-weight:700;white-space:nowrap}
 #hoja .lista .bi{width:22px;height:22px;margin:0;flex:none}#hoja .lista span{flex:1}
+
+/* Portadas animadas. Cada vuelta empieza y termina igual para que no se note el corte */
+#video>#viva{z-index:3;overflow:hidden;left:0;width:100%}
+#dock.full:not(.grande) #video.conviva{aspect-ratio:1}
+#viva i,#viva b{position:absolute;inset:0;background:center/cover}
+#viva i{animation:v-camara var(--dura) ease-in-out infinite}
+#viva b{pointer-events:none;mix-blend-mode:screen}
+@keyframes v-camara{0%,100%{transform:scale(1.02)}33%{transform:scale(1.16) translate(3%,-3%)}66%{transform:scale(1.12) translate(-4%,2%)}}
+#viva.latido i{animation-name:v-latido}
+@keyframes v-latido{0%,50%,100%{transform:scale(1);filter:none}8%,58%{transform:scale(1.07);filter:brightness(1.18)}16%,66%{transform:scale(1.01)}}
+#viva.latido b{background:radial-gradient(circle,transparent 45%,#ff4d8d88);animation:v-pulso var(--dura) ease-in-out infinite}
+@keyframes v-pulso{0%,50%,100%{opacity:0}8%,58%{opacity:1}}
+#viva.colores i{animation-name:v-colores}
+@keyframes v-colores{0%,100%{filter:none;transform:scale(1.03)}50%{filter:hue-rotate(35deg) saturate(1.5);transform:scale(1.13) rotate(1.5deg)}}
+#viva.colores b{background:linear-gradient(120deg,#7b5cff55,transparent,#ff4d8d55);background-size:300% 300%;animation:v-barre var(--dura) ease-in-out infinite alternate}
+@keyframes v-barre{from{background-position:0 0}to{background-position:100% 100%}}
+#viva:is(.polvo,.brasas) b{bottom:-180px;background:radial-gradient(circle 2px at 30px 40px,#ffd98a,transparent),radial-gradient(circle 1.5px at 100px 110px,#ffe9c0,transparent),radial-gradient(circle 3px at 150px 70px,#ffc45c99,transparent);background-size:180px 180px;animation:v-sube var(--dura) linear infinite}
+#viva.brasas b{background:radial-gradient(circle 3px at 40px 30px,#ff7a2f,transparent),radial-gradient(circle 2px at 120px 130px,#ffb13d,transparent),radial-gradient(circle 2px at 90px 80px,#ff4a1f,transparent);background-size:180px 180px;animation-duration:calc(var(--dura)/2)}
+@keyframes v-sube{to{transform:translateY(-180px)}}
+#viva.destello b{background:linear-gradient(105deg,transparent 40%,#fff9 50%,transparent 60%);animation:v-destello var(--dura) ease-in-out infinite}
+@keyframes v-destello{0%,55%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
+.ahorro #viva *{animation:none!important}
+@media (prefers-reduced-motion:reduce){#viva *{animation:none!important}}
