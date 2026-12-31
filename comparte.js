@@ -66,6 +66,76 @@ function dibujaQR(lienzo, url) {
   for (let f = 0; f < n; f++) for (let k = 0; k < n; k++) if (q.isDark(f, k)) x.fillRect((k + 4) * m, (f + 4) * m, m, m);
 }
 
+// ───── Video con la canción: la tarjeta + 30 s de audio en MP4 ─────
+const SEG = 30, FPS = 10, HZ = 44100;
+// El teléfono comparte el video desde el navegador, o desde la APK si ya trae la función
+const puedeVideo = () => !!(window.VideoEncoder && window.AudioEncoder && (window.App?.comparteVideo ||
+  navigator.canShare?.({ files: [new File([], 'a.mp4', { type: 'video/mp4' })] })));
+
+// El audio sale de tus descargas o por el mismo camino que ellas (en la APK lo baja el teléfono)
+let ultimoAudio = {};
+async function audioDeCancion(id) {
+  const ya = await (await caches.open(CAJA)).match('/offline/' + id);
+  if (ya) return ya.arrayBuffer();
+  if (ocupado) throw new Error('hay una descarga en curso');
+  ocupado = true;
+  try {
+    const r = await pideAudio(id);
+    if (!r.ok) throw new Error('audio ' + r.status);
+    const b = await r.arrayBuffer();
+    window.App?.limpia?.(id);
+    return b;
+  } finally { ocupado = false; }
+}
+async function trozoDe(c, desde) {
+  if (ultimoAudio.id !== c.id) ultimoAudio = { id: c.id, p: audioDeCancion(c.id) };
+  let datos;
+  try { datos = await ultimoAudio.p; } catch (e) { ultimoAudio = {}; throw e; }
+  // decodeAudioData vacía el original, por eso va una copia
+  const todo = await new OfflineAudioContext(2, 1, HZ).decodeAudioData(datos.slice(0));
+  const largo = Math.min(SEG * HZ, todo.length);
+  // Si la canción está sonando, desde donde vas; si no, hacia el coro
+  const ini = Math.max(0, Math.min(Math.floor((desde ?? todo.duration * .3) * HZ), todo.length - largo));
+  const canales = [0, 1].map(k => todo.getChannelData(Math.min(k, todo.numberOfChannels - 1)).slice(ini, ini + largo));
+  for (const d of canales) for (let i = 0; i < HZ && i < largo; i++) d[largo - 1 - i] *= i / HZ; // baja al final
+  return canales;
+}
+
+async function haceVideo(lienzo, [izq, der]) {
+  if (!window.Mp4Muxer) await new Promise((ok, mal) => document.head.append(Object.assign(document.createElement('script'), { src: 'mp4.js', onload: ok, onerror: mal })));
+  const chico = Object.assign(document.createElement('canvas'), { width: 720, height: 1280 });
+  chico.getContext('2d').drawImage(lienzo, 0, 0, 720, 1280);
+  const salida = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(), fastStart: 'in-memory',
+    video: { codec: 'avc', width: 720, height: 1280 }, audio: { codec: 'aac', numberOfChannels: 2, sampleRate: HZ }
+  });
+  let fallo = null;
+  const error = e => { fallo = e; };
+  const v = new VideoEncoder({ output: (t, m) => salida.addVideoChunk(t, m), error });
+  const a = new AudioEncoder({ output: (t, m) => salida.addAudioChunk(t, m), error });
+  try {
+    v.configure({ codec: 'avc1.42001f', width: 720, height: 1280, bitrate: 600000, framerate: FPS });
+    a.configure({ codec: 'mp4a.40.2', numberOfChannels: 2, sampleRate: HZ, bitrate: 128000 });
+    for (let i = 0; i < izq.length; i += HZ) {
+      const n = Math.min(HZ, izq.length - i), data = new Float32Array(n * 2);
+      data.set(izq.subarray(i, i + n)); data.set(der.subarray(i, i + n), n);
+      const d = new AudioData({ format: 'f32-planar', sampleRate: HZ, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / HZ * 1e6), data });
+      a.encode(d); d.close();
+    }
+    const cuadros = Math.ceil(izq.length / HZ * FPS);
+    for (let i = 0; i < cuadros && !fallo; i++) {
+      const f = new VideoFrame(chico, { timestamp: i * 1e6 / FPS, duration: 1e6 / FPS });
+      v.encode(f, { keyFrame: i % (FPS * 2) === 0 }); f.close();
+      // Sin amontonar cuadros en teléfonos de poca memoria
+      while (v.encodeQueueSize > 8 && !fallo) await new Promise(ok => setTimeout(ok, 10));
+    }
+    await v.flush(); await a.flush();
+    if (fallo) throw fallo;
+    salida.finalize();
+    return new File([salida.target.buffer], 'cancion.mp4', { type: 'video/mp4' });
+  } finally { for (const x of [v, a]) if (x.state !== 'closed') x.close(); }
+}
+
 async function comparte(c) {
   const url = enlaceDe(c), texto = `${nombre(c)} - ${autores(c)}`;
   document.querySelector('#hoja')?.remove();
@@ -80,13 +150,29 @@ async function comparte(c) {
     <div class="par"><button data-s="copia">Copiar enlace</button><button data-s="qr">Compartir QR</button></div></div>`;
   document.body.append(h);
   const lienzo = h.querySelector('.tarjeta'), qr = h.querySelector('.qr'), envia = h.querySelector('[data-s=envia]');
-  let img = null, logo = null, archivo = null, turno = 0, enQR = false;
+  let img = null, logo = null, archivo = null, turno = 0, enQR = false, trozo = null;
+  const desde = cola[pos]?.id === c.id ? P()?.getCurrentTime?.() : undefined;
 
   // El archivo se prepara antes de tocar "Compartir": el teléfono solo deja compartir justo al tocar
-  const prepara = () => {
-    const n = ++turno;
+  const prepara = async () => {
+    const n = ++turno, qrAhora = enQR;
     archivo = null;
-    (enQR ? qr : lienzo).toBlob(b => { if (n === turno && b) archivo = new File([b], enQR ? 'qr.png' : 'cancion.png', { type: 'image/png' }); });
+    envia.disabled = true; envia.textContent = 'Preparando…';
+    const png = await new Promise(ok => (qrAhora ? qr : lienzo).toBlob(ok));
+    let listo = png && new File([png], qrAhora ? 'qr.png' : 'cancion.png', { type: 'image/png' });
+    if (!qrAhora && puedeVideo() && n === turno) {
+      envia.textContent = 'Poniendo la canción…';
+      try {
+        trozo ||= trozoDe(c, desde);
+        listo = await haceVideo(lienzo, await trozo);
+      } catch (e) {
+        console.error(e); trozo = null;
+        if (n === turno && h.isConnected) globito('No se pudo poner la canción, se comparte la imagen');
+      }
+    }
+    if (n !== turno) return;
+    archivo = listo;
+    envia.disabled = false; envia.textContent = 'Compartir';
   };
   h.onsubmit = null;
   h.onclick = async e => {
@@ -114,9 +200,10 @@ async function comparte(c) {
       try {
         if (archivo && navigator.canShare?.({ files: [archivo] })) return await navigator.share({ ...datos, files: [archivo] });
         // En la app Android se comparte con la función nativa (APK nueva); la anterior no la tiene
-        if (window.App?.comparteImagen && archivo) {
+        const nativa = archivo?.type === 'video/mp4' ? 'comparteVideo' : 'comparteImagen';
+        if (window.App?.[nativa] && archivo) {
           const lector = new FileReader();
-          lector.onload = () => App.comparteImagen(lector.result.split(',')[1], datos.text);
+          lector.onload = () => App[nativa](lector.result.split(',')[1], datos.text);
           return lector.readAsDataURL(archivo);
         }
         if (navigator.share) return await navigator.share(datos);
@@ -132,5 +219,4 @@ async function comparte(c) {
   h.querySelector('.colores').innerHTML = colores.map((k, i) => `<button data-color="${k}" style="background:${k}" class="${i ? '' : 'on'}" aria-label="Color ${i + 1}"></button>`).join('');
   dibujaTarjeta(lienzo, c, img, colores[0], logo);
   prepara();
-  envia.disabled = false; envia.textContent = 'Compartir';
 }
