@@ -310,16 +310,18 @@ a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opaci
 /* El toque de cada disco */
 #viva{container-type:size}
 #dock.full:not(.grande) #video.conviva{-webkit-mask-image:linear-gradient(transparent,#000 6%,#000 74%,transparent);mask-image:linear-gradient(transparent,#000 6%,#000 74%,transparent)}
-#viva span{position:absolute;bottom:0;font-size:7cqw;opacity:0;animation:v-flota var(--dura) linear var(--r) infinite}
-@keyframes v-flota{0%{opacity:0;transform:translateY(0) rotate(-15deg)}20%,70%{opacity:.85}100%{opacity:0;transform:translateY(-85cqh) rotate(20deg)}}
-#viva .arana{position:absolute;top:0;width:calc(16cqw*var(--e));animation:v-cuelga var(--dura) ease-in-out var(--r) infinite}
-#viva .arana::before{content:"";position:absolute;left:50%;bottom:80%;height:100cqh;width:1px;background:#c084fc}
-#viva .arana svg{display:block;width:100%;filter:drop-shadow(0 0 5px #a855f7)}
-@keyframes v-cuelga{0%,100%{transform:translateY(-14cqh)}45%,60%{transform:translateY(var(--largo)) rotate(6deg)}}
-/* El emblema late despacio una vez por vuelta; el resto de la portada no se mueve */
+#viva span{position:absolute;width:calc(5cqw*var(--t));aspect-ratio:1;background:radial-gradient(circle,#fff 0 6%,var(--c) 12%,transparent 45%),linear-gradient(transparent 46%,var(--c) 50%,transparent 54%),linear-gradient(90deg,transparent 46%,var(--c) 50%,transparent 54%);-webkit-mask-image:radial-gradient(circle,#000 20%,transparent 70%);mask-image:radial-gradient(circle,#000 20%,transparent 70%);mix-blend-mode:screen;opacity:0;animation:v-chispa calc(var(--dura)/2) ease-in-out var(--r) infinite}
+@keyframes v-chispa{0%,100%{opacity:0;transform:scale(.3) translateY(0)}50%{opacity:1;transform:scale(1.2) translateY(-4cqh) rotate(25deg)}}
+#viva .oro{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffd76a88 48%,#fff3c4aa 52%,transparent 65%),radial-gradient(circle at 50% 110%,#c8941f99,transparent 65%);background-size:280% 100%,100% 100%;mix-blend-mode:soft-light;animation:v-oro var(--dura) ease-in-out infinite alternate}
+@keyframes v-oro{from{background-position:100% 0,0 0}to{background-position:0 0,0 0}}
+#viva .tarantulas{position:absolute;inset:0;width:100%;height:100%}
+/* El emblema da una vuelta despacio y descansa; detrás se difumina para que no se vea doble */
 #viva.quieta i,#viva.quieta b{animation:none;background-color:transparent}#viva.quieta b{display:none}
-#viva .emblema{position:absolute;inset:0;background:center/cover;transform-origin:50% 45%;-webkit-mask-image:radial-gradient(circle at 50% 45%,#000 34%,transparent 43%);mask-image:radial-gradient(circle at 50% 45%,#000 34%,transparent 43%);animation:v-corazon 10s ease-in-out infinite}
-@keyframes v-corazon{0%,55%,100%{transform:scale(1)}72%{transform:scale(1.09);filter:brightness(1.15)}88%{transform:scale(1)}}
+#viva .emblema,#viva .tapado{position:absolute;inset:0;background:center/cover;-webkit-mask-image:radial-gradient(circle closest-side at 50% 45%,#000 84%,transparent 94%);mask-image:radial-gradient(circle closest-side at 50% 45%,#000 84%,transparent 94%)}
+#viva .tapado{filter:blur(26px) brightness(.6);opacity:0;animation:v-tapa 12s linear infinite}
+#viva .emblema{transform-origin:50% 45%;animation:v-gira 12s ease-in-out infinite}
+@keyframes v-gira{0%,40%{transform:perspective(900px) rotateY(0)}90%,100%{transform:perspective(900px) rotateY(360deg)}}
+@keyframes v-tapa{0%,39%,91%,100%{opacity:0}42%,88%{opacity:1}}
 /* La cabra: salta desde la portada, escribe el nombre y se va. Vuelta de 10 s */
 #viva.cabra i{animation:v-oscurece 10s linear infinite}
 @keyframes v-oscurece{0%,8%,68%,100%{filter:none}16%,60%{filter:brightness(.6)}}
@@ -335,4 +337,6 @@ a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opaci
 @keyframes v-trazo1{0%,24%{clip-path:inset(0 100% 0 0)}40%,100%{clip-path:inset(0 -8% 0 0)}}
 @keyframes v-trazo2{0%,40%{clip-path:inset(0 100% 0 0)}55%,100%{clip-path:inset(-10% -10% -10% -10%)}}
 @keyframes v-borra{0%,66%{opacity:1}72%,100%{opacity:0}}
-.ahorro #viva .cabra,.ahorro #viva span,.ahorro #viva .arana{display:none}
+.ahorro #viva .cabra,.ahorro #viva span,.ahorro #viva .tarantulas{display:none}
+#modo{position:absolute;top:14px;right:20px;z-index:4;background:#0008;color:#fff;border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px}
+#dock:not(.full) #modo,#dock.grande #modo{display:none}

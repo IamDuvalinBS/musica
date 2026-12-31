@@ -2,36 +2,36 @@
 // efecto: el movimiento; dura: segundos de cada vuelta (6 a 15)
 const PAQUETES = {
   'Peso Pluma': [
-    { t: 'Ah y Qué?', toque: '⚡', efecto: 'latido', dura: 6 },
-    { t: 'Efectos Secundarios', toque: '🌀', efecto: 'colores', dura: 10 },
-    { t: 'Sembrando', toque: '🌿', efecto: 'polvo', dura: 12 },
+    { t: 'Ah y Qué?', toque: '#ff9ac1', efecto: 'latido', dura: 6 },
+    { t: 'Efectos Secundarios', toque: '#9db4ff', efecto: 'colores', dura: 10 },
+    { t: 'Sembrando', toque: '#e9d27a', efecto: 'polvo', dura: 12 },
     { t: 'Génesis', toque: 'aranas', efecto: 'destello', dura: 9 },
-    { t: 'Éxodo', toque: '🕊️', efecto: 'brasas', dura: 8 },
-    { t: 'Dinastía', toque: '👑', efecto: 'camara', dura: 15 },
+    { t: 'Éxodo', toque: '#ffb26b', efecto: 'brasas', dura: 8 },
+    { t: 'Dinastía', toque: 'oro', efecto: 'camara', dura: 15 },
   ],
   'Gabito Ballesteros': [
-    { t: 'THE GB', toque: '⭐', efecto: 'polvo', dura: 12 },
-    { t: 'Ya No Se Llevan Serenatas', toque: '🌹', efecto: 'destello', dura: 9 },
-    { t: 'De Mis Favoritas En Vivo, Vol. 1', toque: '🎵', efecto: 'brasas', dura: 8 },
-    { t: 'Levemente En Vivo Desde Hermosillo', toque: '☀️', efecto: 'camara', dura: 15 },
+    { t: 'THE GB', toque: '#fff1b8', efecto: 'polvo', dura: 12 },
+    { t: 'Ya No Se Llevan Serenatas', toque: '#ff8fa3', efecto: 'destello', dura: 9 },
+    { t: 'De Mis Favoritas En Vivo, Vol. 1', toque: '#cfe0ff', efecto: 'brasas', dura: 8 },
+    { t: 'Levemente En Vivo Desde Hermosillo', toque: '#ffd27a', efecto: 'camara', dura: 15 },
   ],
   'Fuerza Regida': [
-    { t: 'Del Barrio Hasta Aquí', toque: '✨', efecto: 'latido', dura: 6 },
-    { t: 'Adicto', toque: '💫', efecto: 'colores', dura: 10 },
-    { t: 'Otro Pedo, Otro Mundo', toque: '🪐', efecto: 'polvo', dura: 12 },
-    { t: 'Del Barrio Hasta Aquí, Vol. 2', toque: '🎶', efecto: 'destello', dura: 9 },
-    { t: 'Pa Que Hablen', toque: '💬', efecto: 'brasas', dura: 8 },
-    { t: 'Sigan Hablando', toque: '🗯️', efecto: 'camara', dura: 15 },
-    { t: 'Pa Las Baby\'s y Belikeada', toque: '💖', efecto: 'latido', dura: 6 },
+    { t: 'Del Barrio Hasta Aquí', toque: '#ffe6a8', efecto: 'latido', dura: 6 },
+    { t: 'Adicto', toque: '#d6b3ff', efecto: 'colores', dura: 10 },
+    { t: 'Otro Pedo, Otro Mundo', toque: '#9fd8ff', efecto: 'polvo', dura: 12 },
+    { t: 'Del Barrio Hasta Aquí, Vol. 2', toque: '#ffc1e3', efecto: 'destello', dura: 9 },
+    { t: 'Pa Que Hablen', toque: '#bfe8ff', efecto: 'brasas', dura: 8 },
+    { t: 'Sigan Hablando', toque: '#ffd0b0', efecto: 'camara', dura: 15 },
+    { t: 'Pa Las Baby\'s y Belikeada', toque: '#ff9ad5', efecto: 'latido', dura: 6 },
     { t: 'Pero No Te Enamores', toque: 'emblema', efecto: 'colores', dura: 10 },
     { t: 'Pisteando Con La Regida, Vol. 4', toque: 'cabra', efecto: 'camara', dura: 12 },
-    { t: '111XPANTIA', toque: '💎', efecto: 'polvo', dura: 12 },
+    { t: '111XPANTIA', toque: '#c8f6ff', efecto: 'polvo', dura: 12 },
   ],
   'Oscar Maydon': [
-    { t: 'GXLE <3', toque: '❤️', efecto: 'latido', dura: 6 },
-    { t: 'Distorsión', toque: '📺', efecto: 'colores', dura: 10 },
-    { t: 'Rico o Muerto, Vol. 1', toque: '💰', efecto: 'brasas', dura: 8 },
-    { t: 'MÚSICA EN MI JETSKI', toque: '🌊', efecto: 'destello', dura: 9 },
+    { t: 'GXLE <3', toque: '#ff7b9c', efecto: 'latido', dura: 6 },
+    { t: 'Distorsión', toque: '#8ef7ff', efecto: 'colores', dura: 10 },
+    { t: 'Rico o Muerto, Vol. 1', toque: '#ffd45e', efecto: 'brasas', dura: 8 },
+    { t: 'MÚSICA EN MI JETSKI', toque: '#7fd6ff', efecto: 'destello', dura: 9 },
   ],
 };
 const CAJA_VIVAS = 'mambo-portadas-vivas';
@@ -60,7 +60,6 @@ const CABRA = `<svg viewBox="0 0 200 220">
 <g fill="#d99a2b"><ellipse cx="76" cy="88" rx="9" ry="7"/><ellipse cx="124" cy="88" rx="9" ry="7"/></g><path d="M69 88h14M117 88h14" stroke="#1d130c" stroke-width="4" stroke-linecap="round"/>
 <path fill="url(#pelo)" d="M88 158l12 40 12-40q-12 8-24 0z"/>
 <g class="pata"><path fill="url(#pelo)" d="M140 220q-6-48 22-70l20 16q-20 22-14 54z"/><path fill="#3b2c20" d="M160 150l10-16q14-2 18 12l-6 20z"/></g></svg>`;
-const ARANA = `<svg viewBox="0 0 60 44"><path fill="none" stroke="#a855f7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M24 18 12 8 4 14M23 23 9 20 2 30M24 27 12 30 8 41M27 29l-7 9 1 5M36 18 48 8l8 6M37 23l14-3 7 10M36 27l12 3 4 11M33 29l7 9-1 5"/><ellipse cx="30" cy="27" rx="9" ry="11" fill="#7e22ce"/><circle cx="30" cy="14" r="6" fill="#9333ea"/><path d="M28 13h.1M32 13h.1" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/></svg>`;
 let hayCabra = false; // cabra.webp: tu propia cabra animada con fondo transparente
 const prueba = new Image();
 prueba.onload = () => hayCabra = true;
@@ -68,9 +67,12 @@ prueba.src = 'cabra.webp';
 // El detalle propio de cada disco, encima de la portada
 function adorno(d) {
   if (d.toque === 'cabra') return `<div class="escribe"><em>Pisteando Con</em><u>LA REGIDA</u></div><div class="cabra">${hayCabra ? '<img src="cabra.webp" alt="">' : CABRA}</div>`;
-  if (d.toque === 'aranas') return [[12, 34, 0, 1], [74, 22, -3, .8], [56, 52, -6, .6]].map(([x, l, r, e]) => `<div class="arana" style="left:${x}%;--largo:${l}cqh;--r:${r}s;--e:${e}">${ARANA}</div>`).join('');
-  if (d.toque === 'emblema') return `<div class="emblema" style="background-image:url(&quot;${esc(d.f)}&quot;)"></div>`;
-  return [8, 27, 49, 70, 86].map((x, i) => `<span style="left:${x}%;--r:${-i * 2.3}s">${d.toque}</span>`).join('');
+  if (d.toque === 'aranas') return '<canvas class="tarantulas"></canvas>';
+  if (d.toque === 'emblema') { const f = `background-image:url(&quot;${esc(d.f)}&quot;)`; return `<div class="tapado" style="${f}"></div><div class="emblema" style="${f}"></div>`; }
+  // destellos de luz del color del disco; el de oro lleva además un baño dorado
+  const oro = d.toque === 'oro';
+  return (oro ? '<div class="oro"></div>' : '') + Array.from({ length: oro ? 22 : 9 }, (_, i) =>
+    `<span style="left:${(i * 37 + 6) % 94}%;top:${(i * 53 + 11) % 72}%;--c:${oro ? '#ffd76a' : d.toque};--t:${.6 + (i % 4) * .3};--r:${-i * .9}s"></span>`).join('');
 }
 
 function bloqueVivas() {
@@ -132,6 +134,12 @@ setInterval(() => {
   const caja = $('#video'), d = discoVivo(cola[pos]);
   const ver = d && !conVideo.includes(d.t);
   let v = $('#viva');
+  // botón a la vista para cambiar entre la portada animada y el video
+  let m = $('#modo');
+  if (!m) { m = document.createElement('button'); m.id = 'modo'; m.onclick = () => { const x = discoVivo(cola[pos]); if (x) cambiaViva(x); }; $('#dock').append(m); }
+  m.hidden = !d;
+  const rotuloModo = ver ? 'Ver video' : 'Ver animación';
+  if (m.textContent !== rotuloModo) m.textContent = rotuloModo;
   caja.classList.toggle('conviva', !!ver);
   if (!ver) return v?.remove();
   if (!v) { v = document.createElement('div'); v.id = 'viva'; caja.append(v); }
@@ -142,4 +150,6 @@ setInterval(() => {
   v.style.setProperty('--dura', d.dura + 's');
   v.innerHTML = `<i></i><b></b>${adorno(d)}`;
   v.firstChild.style.backgroundImage = `url("${d.f}")`;
+  const lienzo = v.querySelector('.tarantulas');
+  if (lienzo) tarantulas(lienzo);
 }, 500);
