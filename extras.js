@@ -80,6 +80,7 @@ setInterval(() => {
   if (!on) $('#letra').hidden = true;
   else if (full && c && (c.id !== cancionLetra || $('#letra').hidden)) cargaLetra();
   if (c && $('#mini').dataset.id !== c.id) { $('#mini').dataset.id = c.id; $('#mini').src = portada(c); }
+  if (c) $('#dock').style.setProperty('--arte', `url("${portada(c)}")`);
   $('#video').classList.toggle('album', !!c?.m?.f);
   const el = $('#letra');
   if (el.hidden || !renglones.length || !$('#dock').classList.contains('full') || document.hidden) return;

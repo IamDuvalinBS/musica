@@ -149,3 +149,47 @@ document.addEventListener('click', e => {
   try { localStorage.setItem('ajustes', JSON.stringify(A)); } catch {}
   guarda(); pinta();
 });
+
+// ───── Más opciones de la canción que suena ─────
+const enlaceDe = c => `${location.origin}/?${new URLSearchParams({ c: c.id, t: c.t, a: c.a })}`;
+function globito(texto) {
+  const p = document.createElement('p');
+  p.id = 'globito'; p.setAttribute('role', 'status'); p.textContent = texto;
+  document.body.append(p); setTimeout(() => p.remove(), 2200);
+}
+async function copia(url) {
+  try { await navigator.clipboard.writeText(url); globito('Enlace copiado'); }
+  catch { prompt('Copia el enlace:', url); }
+}
+async function comparte(c) {
+  const url = enlaceDe(c), texto = `${nombre(c)} - ${autores(c)}`;
+  if (window.App?.comparte) return App.comparte(`${texto}\n${url}`);
+  if (!navigator.share) return copia(url);
+  try { await navigator.share({ title: texto, text: texto, url }); }
+  catch (e) { if (e.name !== 'AbortError') copia(url); }
+}
+function opciones_cancion(c) {
+  if (!c) return;
+  let h = document.querySelector('#hoja');
+  if (!h) { h = document.createElement('div'); h.id = 'hoja'; document.body.append(h); }
+  const ya = bajadas.some(x => x.id === c.id);
+  const op = (k, d, t) => `<button class="lista" data-op="${k}">${icono(d)}<span><b>${t}</b></span></button>`;
+  h.innerHTML = `<div class="dentro" role="dialog" aria-label="Más opciones"><div class="asa"></div><h2>${esc(nombre(c))}</h2><small>${esc(autores(c))}</small>
+    ${op('comparte', 'M12 15V4m0 0L8 8m4-4 4 4M5 13v7h14v-7', 'Compartir canción')}
+    ${op('copia', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', 'Copiar enlace')}
+    ${op('bajar', IC.bajar, ya ? 'Ya está descargada' : 'Descargar')}
+    ${op('lista', 'M4 7h11M4 12h11M4 17h7M18 14v6M15 17h6', 'Agregar a una lista')}</div>`;
+  h.onsubmit = null;
+  h.onclick = e => {
+    if (e.target === h) return h.remove();
+    const k = e.target.closest('[data-op]')?.dataset.op;
+    if (!k) return;
+    e.stopPropagation();
+    if (k === 'lista') return eligeLista(c);
+    h.remove();
+    if (k === 'comparte') comparte(c);
+    if (k === 'copia') copia(enlaceDe(c));
+    if (k === 'bajar') descargar(c);
+  };
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-mas]')) opciones_cancion(cola[pos]); });

@@ -591,6 +591,13 @@ if (previa?.cola?.[previa.pos]) {
   $('#t1').textContent = reloj(previa.t); $('#t2').textContent = reloj(previa.d || 0);
   corazon();
 }
+// Enlace compartido: abre esa canción
+const compartida = new URLSearchParams(location.search);
+if (/^[\w-]{11}$/.test(compartida.get('c') || '')) {
+  estacion({ id: compartida.get('c'), t: (compartida.get('t') || 'Canción compartida').slice(0, 200), a: (compartida.get('a') || '').slice(0, 200) });
+  $('#dock').classList.add('full');
+  history.replaceState(null, '', location.pathname + location.hash);
+}
 addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
 addEventListener('dragstart', e => e.preventDefault());
 

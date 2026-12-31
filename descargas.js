@@ -3,7 +3,7 @@ const CAJA = 'mambo-offline';
 let bajadas = [];
 try { bajadas = JSON.parse(localStorage.getItem('descargas')) || []; } catch {}
 const audioLocal = document.querySelector('#audioLocal');
-const boton = document.querySelector('#bajar');
+const boton = document.querySelector('#mas');
 let sonandoId = null, urlActual = null;
 const anota = () => localStorage.setItem('descargas', JSON.stringify(bajadas));
 
