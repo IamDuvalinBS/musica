@@ -266,6 +266,16 @@ async function clipYtm(q, titulo) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // El APK más nuevo del repo, siempre con el nombre darkstar.apk
+    if (url.pathname === '/darkstar.apk') {
+      for (const n of ['darkstar.apk', 'DarkStarMusic.apk']) {
+        const r = await fetch(`https://github.com/${env.REPO_APK}/releases/latest/download/${n}`);
+        if (r.ok) return new Response(r.body, { headers: {
+          'content-type': 'application/vnd.android.package-archive',
+          'content-disposition': 'attachment; filename="darkstar.apk"', 'cache-control': 'no-store' } });
+      }
+      return new Response('La descarga no está disponible por ahora. Intenta más tarde.', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
     // Enlace de una canción: WhatsApp y otros leen estos datos para mostrar portada y nombre
     const cancion = url.searchParams.get('c') || '';
     if (url.pathname === '/' && /^[\w-]{11}$/.test(cancion)) {

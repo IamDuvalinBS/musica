@@ -1,49 +1,62 @@
 <!DOCTYPE html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DarkStar Music</title><link rel="icon" href="logo.png"><meta name="theme-color" content="#07252b">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-</head><body>
-<header><button data-a="menu" class="avatar" aria-label="Abrir menú">D</button><b>DarkStar Music</b></header>
-<p id="sinred" role="status" hidden>Sin internet. Puedes ver tu biblioteca y estadísticas; solo puedes escuchar tus descargas.</p>
-<div id="menu"><button data-a="cierra" class="velo" aria-label="Cerrar menú"></button><div class="panel">
-  <div class="yo"><span class="avatar">D</span><strong id="nombre">Invitado</strong></div>
-  <a href="#estadisticas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>Estadísticas de reproducción</a>
-  <a href="#reciente"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3 12a9 9 0 1 0 3-6.700M3 4v4h4"/></svg>Contenido reciente</a>
-  <a href="#descargas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.500-4.500M12 15l4.500-4.500M5 20h14"/></svg>Descargas</a>
-  <a href="#tiktok"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 9v6l5-3z"/></svg>TikTok ligero</a>
-  <a href="#ajustes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 5v4M9 15v4"/></svg>Ajustes</a>
-  <button data-a="cuenta" id="cuenta">Entrar con Google</button>
-</div></div>
-<nav aria-label="Navegación"><a href="#inicio"><i>⌂</i>Inicio</a><a href="#buscar"><i>⌕</i>Buscar</a><a href="#favoritos"><i>♫</i>Tu biblioteca</a></nav>
-<audio id="audioLocal" controls hidden style="width:100%"></audio>
-<main id="view"></main>
-<aside id="dock" hidden>
-  <button data-a="cerrar" aria-label="Minimizar reproductor">⌄</button>
-  <div id="video"><div id="yt"></div><div id="yt2" class="espera"></div><button id="tapa" data-a="video" aria-label="Reproducir o pausar"></button></div>
-  <div class="info"><img id="mini" alt=""><p id="ahora" role="status"></p><button data-sumar id="sumar" aria-label="Agregar a una lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h9M3 18h9M18 13v8m-4-4h8"/></svg></button><button data-a="gusta" id="gusta" aria-label="Favorito">♡</button></div>
-  <input id="barra" type="range" min="0" max="100" value="0" aria-label="Avance">
-  <div class="tiempos"><span id="t1">0:00</span><span id="t2">0:00</span></div>
-  <div class="ctl"><button id="mas" data-mas aria-label="Más opciones"><svg viewBox="0 0 24 24"><path d="M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button><button data-a="ant" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button><button data-a="pausa" id="play" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button data-a="sig" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M6 18l8.500-6L6 6zM16 6v12h2V6z"/></svg></button><button data-a="rep" aria-label="Repetir"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button></div>
-  <div id="cola"></div>
-  <button data-q="ver" id="ver">Ver letra</button>
-  <div id="sync" hidden><button data-des="-0.5">Letra −0.5 s</button><button data-des="0.5">Letra +0.5 s</button></div>
-  <div id="lb"><pre id="letra" hidden></pre><div id="letraBtns"><button data-q="grande" aria-label="Agrandar letra">⛶</button><button data-q="quitar" aria-label="Quitar letra">✕</button></div></div>
-</aside>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="inicio.js"></script>
-<script src="menu.js"></script>
-<script src="ajustes.js"></script>
-<script src="descargas.js"></script>
-<script src="tiktok.js"></script>
-<script src="tarantula.js"></script>
-<script src="portadas.js"></script>
-<script src="app.js"></script>
-<script src="extras.js"></script>
-<script src="qr.js"></script>
-<script src="comparte.js"></script>
-<script src="https://www.youtube.com/iframe_api"></script>
+<script>if (window.App) location.replace('app' + location.search + location.hash); // dentro del APK se abre la app</script>
+<title>DarkStar Music: descarga la app</title>
+<meta name="description" content="Música con letra que se ilumina, descargas y listas. Descarga DarkStar Music para Android.">
+<link rel="icon" href="logo.png"><meta name="theme-color" content="#0b0220">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0220;color:#eee9ff;font:17px/1.6 Figtree,sans-serif;overflow-x:hidden}
+.cielo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(2px 2px at 20px 30px,#fff,#0000),radial-gradient(1px 1px at 90px 120px,#8ff,#0000),radial-gradient(1.5px 1.5px at 160px 70px,#ffd76a,#0000);background-size:190px 170px;opacity:.6;animation:titila 4s ease-in-out infinite alternate}
+@keyframes titila{to{opacity:.25}}
+main{position:relative;max-width:620px;margin:auto;padding:40px 22px;text-align:center}
+.disco{width:240px;height:240px;margin:0 auto 28px;border-radius:50%;display:grid;place-items:center;background:repeating-radial-gradient(#170a38 0 3px,#0f0528 3px 6px);box-shadow:0 0 70px #7b3cff88;position:relative}
+.disco::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#0000,#5ff2ff,#0000 35%,#0000 50%,#ff5fd2,#0000 85%);z-index:-1;animation:gira 5s linear infinite}
+@keyframes gira{to{transform:rotate(1turn)}}
+.disco img{width:150px;height:150px;object-fit:contain}
+h1{font:800 clamp(30px,9vw,52px)/1.15 Unbounded,sans-serif}
+h2{font:600 22px Unbounded,sans-serif;margin:64px 0 18px}
+p{color:#bfb4e6;margin-top:12px}
+.bajar{display:inline-block;margin-top:26px;padding:17px 34px;border-radius:50px;background:linear-gradient(90deg,#5ff2ff,#c79bff,#ff8fdc);color:#0b0220;font:800 16px Unbounded,sans-serif;text-decoration:none;box-shadow:0 8px 30px #b26cff77}
+.bajar:focus-visible{outline:3px solid #fff;outline-offset:4px}
+small{display:block;margin-top:12px;color:#8f83bd}
+.ondas{display:flex;justify-content:center;align-items:flex-end;gap:5px;height:46px;margin-top:36px}
+.ondas i{width:6px;height:100%;border-radius:4px;background:#5ff2ff;transform-origin:bottom;animation:sube .9s ease-in-out infinite alternate}
+.ondas i:nth-child(3n){background:#ff8fdc;animation-delay:-.5s}.ondas i:nth-child(3n+1){background:#c79bff;animation-delay:-.25s}
+@keyframes sube{from{transform:scaleY(.15)}}
+ul,ol{text-align:left;list-style:none}
+ul li{padding:16px 0;border-bottom:1px solid #ffffff1f}
+li b{display:block;color:#fff}li{color:#bfb4e6}
+ol{counter-reset:p}
+ol li{counter-increment:p;position:relative;padding:0 0 22px 56px}
+ol li::before{content:counter(p);position:absolute;left:0;top:2px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:2px solid #5ff2ff;color:#5ff2ff;font-weight:700}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+</style></head><body>
+<div class="cielo"></div>
+<main>
+  <div class="disco"><img src="logo-diamante.png" alt="Logo de DarkStar Music"></div>
+  <h1>DarkStar Music</h1>
+  <p>Tu música, con su propio universo. Ya se puede descargar para Android.</p>
+  <a class="bajar" href="/darkstar.apk" download="darkstar.apk">Descargar APK</a>
+  <small>Archivo darkstar.apk, siempre la versión más nueva</small>
+  <div class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <h2>¿Para qué sirve?</h2>
+  <ul>
+    <li><b>Escuchar lo que te gusta</b>Busca canciones, artistas y álbumes, y arma tus listas.</li>
+    <li><b>Cantar con la letra</b>La letra se va iluminando al ritmo de la canción.</li>
+    <li><b>Llevar tu música sin internet</b>Descarga canciones y escúchalas donde sea.</li>
+    <li><b>Seguir sonando</b>Sal de la app o apaga la pantalla y la música continúa.</li>
+  </ul>
+
+  <h2>¿Cómo funciona?</h2>
+  <ol>
+    <li><b>Descarga</b>Toca el botón y espera a que baje darkstar.apk.</li>
+    <li><b>Instala</b>Abre el archivo. Si Android lo pide, permite instalar apps de tu navegador.</li>
+    <li><b>Disfruta</b>Abre DarkStar Music, busca una canción y dale play.</li>
+  </ol>
+  <a class="bajar" href="/darkstar.apk" download="darkstar.apk">Descargar APK</a>
+</main>
 </body></html>
