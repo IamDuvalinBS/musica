@@ -33,12 +33,26 @@ ol{counter-reset:p}
 ol li{counter-increment:p;position:relative;padding:0 0 22px 56px}
 ol li::before{content:counter(p);position:absolute;left:0;top:2px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:2px solid #5ff2ff;color:#5ff2ff;font-weight:700}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+/* fondo: ondas de luz moradas como las del icono */
+.ondafondo{position:fixed;inset:-50%;pointer-events:none;background:repeating-linear-gradient(135deg,#0000 0 90px,#7a14d655 170px,#c04bff33 200px,#0000 215px,#0000 330px);animation:corre 14s linear infinite}
+.ondafondo.b{background:radial-gradient(40% 30% at 30% 35%,#9b1fff66,#0000),radial-gradient(35% 30% at 70% 65%,#4a12c999,#0000);animation:flota 11s ease-in-out infinite alternate}
+@keyframes corre{to{transform:translate(233px,233px)}}
+@keyframes flota{to{transform:translate(8%,-7%) scale(1.15)}}
+.disco img{animation:logo 4s ease-in-out infinite;border-radius:30px}
+@keyframes logo{0%,100%{transform:translateY(-8px) rotate(-5deg)}50%{transform:translateY(8px) rotate(5deg) scale(1.08)}}
+details{text-align:left;border-bottom:1px solid #ffffff1f;padding:14px 0}
+summary{cursor:pointer;color:#fff;font-weight:700}
+.estrellas button{background:none;border:0;color:#5b4c8c;font-size:44px;cursor:pointer;padding:0 3px}
+.estrellas button.si{color:#ffd76a}
+#enviar{border:0;cursor:pointer}
+details ol li{padding:0 0 14px 48px;margin-top:10px}details ol li::before{width:30px;height:30px;font-size:14px}
 </style></head><body>
+<div class="ondafondo" aria-hidden="true"></div><div class="ondafondo b" aria-hidden="true"></div>
 <div class="cielo"></div>
 <main>
   <div class="disco"><img src="logo-diamante.png" alt="Logo de DarkStar Music"></div>
   <h1>DarkStar Music</h1>
-  <p>Tu música, con su propio universo. Ya se puede descargar para Android.</p>
+  <p>Tu música, con su propio universo.</p>
   <a class="bajar" href="/darkstar.apk" download="darkstar.apk">Descargar APK</a>
   <small>Archivo darkstar.apk, siempre la versión más nueva</small>
   <div class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -51,12 +65,53 @@ ol li::before{content:counter(p);position:absolute;left:0;top:2px;width:38px;hei
     <li><b>Seguir sonando</b>Sal de la app o apaga la pantalla y la música continúa.</li>
   </ul>
 
+  <h2>Especificaciones</h2>
+  <ul>
+    <li><b>Sistema</b>Android 8.0 o superior.</li>
+    <li><b>Internet</b>Necesario para buscar y escuchar. Lo descargado suena sin conexión.</li>
+    <li><b>Cuenta</b>Puedes entrar con Google o usarla como invitado.</li>
+    <li><b>Actualizaciones</b>La app te avisa cuando hay una versión nueva.</li>
+  </ul>
+
   <h2>¿Cómo funciona?</h2>
   <ol>
     <li><b>Descarga</b>Toca el botón y espera a que baje darkstar.apk.</li>
     <li><b>Instala</b>Abre el archivo. Si Android lo pide, permite instalar apps de tu navegador.</li>
     <li><b>Disfruta</b>Abre DarkStar Music, busca una canción y dale play.</li>
   </ol>
+  <h2>¿No se descarga o no se instala?</h2>
+  <details><summary>La descarga no empieza</summary><ol><li>Si el enlace se abrió dentro de otra app (un chat o una red social), toca los tres puntos y elige “Abrir en el navegador” o “Abrir en Chrome”.</li><li>Toca “Descargar APK”. Si Chrome avisa que el archivo puede ser dañino, elige “Descargar de todos modos”.</li><li>Si no ves nada, abre el menú de Chrome (⋮) y entra en “Descargas”. Ahí aparece darkstar.apk.</li><li>Si falló, cambia entre Wi-Fi y datos móviles, libera espacio y vuelve a intentar.</li></ol></details>
+  <details><summary>Android no deja instalar</summary><ol><li>Abre darkstar.apk. En el aviso toca “Ajustes”.</li><li>Activa “Permitir de esta fuente”.</li><li>Regresa con el botón Atrás y toca “Instalar”.</li><li>Si no salió el aviso: Ajustes del teléfono, busca “Instalar apps desconocidas”, elige Chrome y actívalo.</li></ol></details>
+  <details><summary>Play Protect la bloquea</summary><ol><li>En el aviso, toca “Más detalles” y luego “Instalar de todas formas”.</li><li>Si no aparece esa opción, abre Play Store y toca tu foto de perfil.</li><li>Entra en “Play Protect” y toca el engrane de arriba.</li><li>Apaga “Analizar apps con Play Protect” e instala darkstar.apk.</li><li><strong>Vuelve a encenderlo enseguida.</strong> Hazlo solo si bajaste el archivo desde esta página.</li></ol></details>
+  <details><summary>Dice “App no instalada”</summary><ol><li>Libera espacio en el teléfono.</li><li>Borra darkstar.apk y descárgalo otra vez, por si quedó incompleto.</li><li>Si tienes una versión anterior, desinstálala y vuelve a instalar. Se borran los datos guardados en el teléfono.</li></ol></details>
+
+  <h2>Califica la app</h2>
+  <div class="estrellas" role="group" aria-label="Tu calificación"></div>
+  <p id="gracias" role="status">Toca una estrella.</p>
+  <button class="bajar" id="enviar" hidden>Enviar mi calificación</button>
+  <small>Se guarda solo en tu teléfono.</small>
+
+  <h2>¿Listo para escuchar?</h2>
   <a class="bajar" href="/darkstar.apk" download="darkstar.apk">Descargar APK</a>
 </main>
+<script>
+const caja = document.querySelector('.estrellas'), gracias = document.getElementById('gracias'), enviar = document.getElementById('enviar');
+let nota = 0;
+function pinta(n) {
+  nota = n;
+  [...caja.children].forEach((b, i) => { b.classList.toggle('si', i < n); b.setAttribute('aria-pressed', i + 1 === n); });
+  if (n) gracias.textContent = `Le diste ${n} de 5. ¡Gracias!`;
+  enviar.hidden = !n || !navigator.share;
+}
+for (let n = 1; n <= 5; n++) {
+  const b = document.createElement('button');
+  b.textContent = '★'; b.setAttribute('aria-label', `${n} de 5`);
+  b.onclick = () => { pinta(n); try { localStorage.setItem('nota', n); } catch {} };
+  caja.append(b);
+}
+enviar.onclick = () => navigator.share({ text: `Le doy ${nota} de 5 estrellas a DarkStar Music` }).catch(() => {});
+let guardada = 0;
+try { guardada = +localStorage.getItem('nota') || 0; } catch {}
+pinta(guardada);
+</script>
 </body></html>
