@@ -24,20 +24,30 @@ function juegos() {
     `<a class="seccion" href="#juego-${k}">${trazoJuego(MANDO)}<span><b>${n}</b><small>${Math.floor(AU.min[k] || 0)} min en tu misión</small></span><i>›</i></a>`).join('');
 }
 
-// En el APK gira el teléfono; en el navegador usa pantalla completa
+// Como en la página: el juego ocupa toda la pantalla en horizontal
 let acostado = false;
-async function gira(si) {
+function pintaGiro(si) {
   acostado = si;
-  if (window.App?.horizontal) return App.horizontal(si);
+  const d = document.querySelector('#juego');
+  if (!d) return;
+  d.classList.toggle('acostado', si);
+  if (!si) d.classList.remove('girado');
+  d.querySelector('[data-gira] span').textContent = si ? 'Vertical' : 'Horizontal';
+}
+async function gira(si) {
+  pintaGiro(si);
+  if (window.App?.horizontal) return App.horizontal(si); // APK: gira la pantalla del teléfono
+  const d = document.querySelector('#juego');
   try {
-    if (si) { await document.querySelector('#juego').requestFullscreen(); await screen.orientation.lock('landscape'); }
+    if (si) { await d.requestFullscreen(); await screen.orientation.lock('landscape'); }
     else if (document.fullscreenElement) await document.exitFullscreen();
   } catch {
-    acostado = false;
-    const aviso = document.querySelector('#juego small');
-    if (aviso) aviso.textContent = 'Actualiza la app para girar';
+    // APK anterior o navegador que no deja girar: se voltea el juego con CSS
+    if (si && innerHeight > innerWidth) d?.classList.add('girado');
   }
 }
+window.salirHorizontal = () => acostado && (gira(false), true); // botón Atrás
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && acostado && !window.App) gira(false); });
 document.addEventListener('click', e => { if (e.target.closest('[data-gira]')) gira(!acostado); });
 
 let reloj5 = null, jugando = null, antes = 0, enFondo = false;
@@ -58,7 +68,7 @@ function abreJuego() {
   if (!g) return;
   const d = document.createElement('div');
   d.id = 'juego';
-  d.innerHTML = `<header><a href="#juegos">‹ Salir</a><b>${g[0]}</b><small></small><button data-gira aria-label="Girar pantalla">${trazoJuego(GIRA)}Girar</button></header>
+  d.innerHTML = `<header><a href="#juegos">‹ Salir</a><b>${g[0]}</b><button data-gira >${trazoJuego(GIRA)}<span>Horizontal</span></button></header>
     <div><p>Cargando juego… la primera vez tarda más.</p><iframe title="${g[0]}" src="${direccion(g[1])}" allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe></div>`;
   d.querySelector('iframe').onload = () => d.querySelector('p').remove();
   document.body.classList.add('jugando'); // lo de atrás deja de dibujarse para que el juego vaya más fluido

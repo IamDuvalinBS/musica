@@ -91,7 +91,7 @@ function porBajar() {
     l.map(c => `<div class="fila"><span class="t"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></span><button data-d="quitar" data-id="${esc(c.id)}" aria-label="Quitar de la cuenta">✕</button></div>`).join('');
 }
 
-const filaBajada = c => `<div class="fila"><button class="por" data-d="suena" data-id="${esc(c.id)}" aria-label="Reproducir"><img src="${portada(c)}" alt=""></button>
+const filaBajada = c => `<div class="fila"><button class="por" data-d="suena" data-id="${esc(c.id)}" aria-label="Reproducir"><img src="${portada(c)}" alt="" loading="lazy" decoding="async"></button>
   <button class="t" data-d="suena" data-id="${esc(c.id)}"><b>${esc(nombre(c))}</b><small>${esc(autores(c))}</small></button>
   <button data-d="borra" data-id="${esc(c.id)}" aria-label="Borrar descarga">✕</button></div>`;
 

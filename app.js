@@ -219,7 +219,7 @@ async function trae_mas() {
 // Botón atrás del teléfono: primero cierra lo que esté encima
 window.atras = () => {
   const menu = $('#menu').classList, dock = $('#dock').classList;
-  if ($('#juego')) location.hash = 'juegos';
+  if ($('#juego')) { if (!window.salirHorizontal?.()) location.hash = 'juegos'; }
   else if ($('#hoja')) $('#hoja').remove();
   else if (menu.contains('abierto')) menu.remove('abierto');
   else if ($('#cola').classList.contains('abierta')) $('#cola [data-q=lista]').click();
@@ -470,7 +470,6 @@ function pinta() {
   else if (p.startsWith('album-')) h = album(p.slice(6));
   else if (p.startsWith('ajustes')) h = ajustes();
   else if (p === 'descargas') h = descargas();
-  else if (p === 'tiktok') h = tiktok();
   else if (p === 'misiones') h = misiones();
   else if (p === 'juegos' || p.startsWith('juego-')) h = juegos();
   else if (p === 'top') h = topAura();
