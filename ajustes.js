@@ -37,8 +37,7 @@ function ajustes() {
     gustos: ['Mis gustos', 'Artistas, géneros e idioma', () => bloque('Mis gustos', '<p>Con esto armo tus recomendaciones.</p><p><button class="pri" data-a="gustos">Cambiar mis gustos</button></p>')],
     cuenta: ['Copias y anuncios', 'Google Drive y publicidad', () =>
       bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
-      (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.') +
-        '<p><button class="pri" data-apoyar>Apoyar viendo un anuncio</button></p>') : '')],
+      (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.')) : '')],
     terminos: ['Términos y condiciones', 'Condiciones de uso y YouTube', () =>
       bloque('Uso de la app', '<p>Al usar DarkStar Music aceptas estos términos. La app es para uso personal. No la uses para actividades ilegales ni para copiar o distribuir contenido sin permiso de sus autores.</p>') +
       bloque('Contenido de terceros', '<p>Las canciones, videos, portadas y marcas pertenecen a sus respectivos dueños. La disponibilidad del contenido puede cambiar sin aviso.</p>') +
@@ -108,7 +107,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-copia]');
   if (b) copiaDrive(b.dataset.copia).catch(err => avisaCopia('No se pudo: ' + err.message));
 });
-document.addEventListener('click', e => { if (e.target.closest('[data-apoyar]')) window.App?.premiado?.(); });
 
 // Le dice a la app dónde dibujar el banner (es nativo, va encima de la web)
 let lugarPrevio = '';
