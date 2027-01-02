@@ -1,5 +1,5 @@
 // Guarda la app para que abra sin internet (primero la red, si falla la copia)
-const C = 'mambo-47';
+const C = 'mambo-48';
 const BASE = ['./', 'app', 'style.css', 'inicio.js', 'menu.js', 'misiones.js', 'juegos.js', 'ajustes.js', 'descargas.js', 'tiktok.js', 'app.js', 'extras.js', 'tarantula.js', 'portadas.js', 'qr.js', 'comparte.js', 'mp4.js', 'logo.png', 'logo-diamante.png',
   ...['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => Promise.allSettled(BASE.map(u => c.add(u)))).then(() => skipWaiting())));

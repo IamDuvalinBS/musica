@@ -372,3 +372,26 @@ a.seccion small{opacity:.65}a.seccion i{font-style:normal;font-size:1.6rem;opaci
 .compartir .grande{width:100%;margin:12px 0 10px;padding:15px}
 .compartir .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compartir .par button{border:1px solid var(--mu);border-radius:14px;padding:14px 6px;font-weight:700}
 .estilos button img{display:block;width:56px;height:56px;margin:0 auto 6px}
+
+/* Misiones, top y juegos */
+.caja progress{-webkit-appearance:none;appearance:none;width:100%;height:10px;border:0;border-radius:99px;overflow:hidden;background:var(--s2)}
+.caja progress::-webkit-progress-bar{background:var(--s2)}
+.caja progress::-webkit-progress-value{background:linear-gradient(90deg,var(--ac2),var(--ac));border-radius:99px}
+a.boton{display:inline-block;text-decoration:none}
+.puesto{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:12px;border-radius:50%;background:var(--s2);font-style:normal;font-size:13px}
+body.jugando>:not(#juego){visibility:hidden!important}
+body.jugando *{animation-play-state:paused!important}
+#juego{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+#juego header{display:flex;align-items:center;gap:12px;padding:8px 14px}
+#juego header a{color:var(--ac);text-decoration:none;font-weight:700}
+#juego header b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#juego header button{display:flex;align-items:center;gap:6px;background:var(--s2);border-radius:99px;padding:7px 14px;font-weight:700}
+#juego header svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+#juego>div{flex:1;position:relative;background:#000}
+#juego>div p{position:absolute;inset:45% 16px auto;text-align:center;color:#fff}
+#juego iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+a.boton{background:var(--ac)!important;color:var(--on)!important}
+#view h1~p a{color:var(--ac);text-decoration:none;font-weight:700}
+#view h1~p a.boton{color:var(--on)}
+#view .caja a.boton{color:var(--on)}
+#view .caja a.pri.boton{background:var(--ac)!important;color:var(--on)!important}

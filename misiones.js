@@ -35,15 +35,15 @@ window.sumaCancion = () => {
 // Cada 15 días: en un solo viaje sube tu aura y baja el top de todos
 let intento = 0;
 async function sincroniza() {
-  const primera = usuario && AU.aura && !AU.subida; // la primera vez que tienes aura, para salir en el top
+  const primera = usuario && AU.subidaUid !== usuario.uid; // la primera vez que entras, para salir en el top
   if (!primera && AU.top && Date.now() - AU.sync < QUINCE) return;
   if (Date.now() - intento < 60000) return;
   intento = Date.now();
   try {
-    const sube = usuario && AU.aura;
+    const sube = usuario;
     const r = await fetch('/api/top' + (sube ? '?aura=' + AU.aura : ''), sube ? { method: 'POST', headers: { authorization: 'Bearer ' + await usuario.getIdToken() } } : {});
     if (!r.ok) throw new Error('top ' + r.status);
-    AU.top = await r.json(); AU.sync = Date.now(); if (sube) AU.subida = AU.sync;
+    AU.top = await r.json(); AU.sync = Date.now(); if (sube) AU.subidaUid = sube.uid;
     apunta(); repinta('top');
   } catch (e) { console.error(e); }
 }
@@ -52,10 +52,10 @@ function misiones() {
   const a = vaMision(), activo = premium();
   const barra = (t, van, meta) => `<p>${t}: ${Math.floor(Math.min(van, meta))}/${meta}</p><progress value="${Math.min(van, meta)}" max="${meta}" style="width:100%"></progress>`;
   return '<h1>Misiones</h1><section class="caja">' + (activo
-    ? `<h2>👑 Premium activo</h2><p>Te quedan ${Math.ceil((AU.hasta - Date.now()) / 86400000)} días. Cada canción te da 2 de aura.</p>`
-    : `<h2>👑 Premium 15 días</h2><p>Juega ${MISION.minutos} minutos en ${MISION.juegos} juegos distintos (mínimo ${MISION.minPorJuego} en cada uno).</p>` +
+    ? `<h2>Premium activo</h2><p>Te quedan ${Math.ceil((AU.hasta - Date.now()) / 86400000)} días. Cada canción te da 2 de aura.</p>`
+    : `<h2>Premium 15 días</h2><p>Juega ${MISION.minutos} minutos en ${MISION.juegos} juegos distintos (mínimo ${MISION.minPorJuego} en cada uno).</p>` +
       barra('Minutos', a.min, MISION.minutos) + barra('Juegos', a.juegos, MISION.juegos) +
-      (a.ok ? '<p><button class="pri" data-premium>Reclamar premium</button></p>' : '<p><a href="#juegos">Jugar ahora ›</a></p>')) +
+      (a.ok ? '<p><button class="pri" data-premium>Reclamar premium</button></p>' : '<p><a class="pri boton" href="#juegos">Jugar ahora</a></p>')) +
     `</section><p>Tu aura: <b>${AU.aura}</b></p><p><a href="#top">Ver top de aura ›</a></p>`;
 }
 document.addEventListener('click', e => {
@@ -67,9 +67,10 @@ document.addEventListener('click', e => {
 function topAura() {
   setTimeout(sincroniza);
   // Tu lugar se actualiza al momento en tu teléfono; los demás, cada 15 días
-  let l = (AU.top || []).filter(x => !x.yo);
-  if (usuario && AU.aura) l.push({ nombre: usuario.displayName || 'Tú', aura: AU.aura, yo: true });
+  const yo = usuario?.displayName?.slice(0, 30);
+  let l = (AU.top || []).filter(x => !x.yo && !(yo && x.nombre === yo));
+  if (usuario) l.push({ nombre: usuario.displayName || 'Tú', aura: AU.aura, yo: true });
   l = l.sort((a, b) => b.aura - a.aura).slice(0, 10);
-  return '<h1>Top de aura</h1>' + (l.map((x, i) => `<div class="fila"><span class="t">${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${esc(x.nombre)}${x.yo ? ' (tú)' : ''}</span><b>${x.aura}</b></div>`).join('') || '<p>Todavía nadie tiene aura.</p>') +
+  return '<h1>Top de aura</h1>' + (l.map((x, i) => `<div class="fila"><span class="t"><i class="puesto">${i + 1}</i>${esc(x.nombre)}${x.yo ? ' (tú)' : ''}</span><b>${x.aura}</b></div>`).join('') || '<p>Todavía nadie tiene aura.</p>') +
     `<small>${usuario ? 'El aura de los demás se actualiza cada 15 días.' : 'Entra con Google para aparecer en el top.'}</small><p><a href="#misiones">‹ Misiones</a></p>`;
 }
