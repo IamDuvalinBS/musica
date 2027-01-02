@@ -11,6 +11,7 @@ function cuentaEscucha(c) {
   const x = s[c.id] ||= { t: c.t, a: c.a.replace(/VEVO$/i, ''), n: 0 };
   x.m ||= c.m || undefined;
   x.n++;
+  window.sumaCancion?.();
   // Las semanas pasadas guardan solo lo más oído, para no llenar la cuenta
   for (const [k, v] of Object.entries(D.semanas))
     if (k !== lunes()) D.semanas[k] = Object.fromEntries(Object.entries(v).sort((a, b) => b[1].n - a[1].n).slice(0, 30));

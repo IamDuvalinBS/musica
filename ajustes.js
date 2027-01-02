@@ -15,6 +15,7 @@ const DIBUJOS = {
   datos: 'M2.500 9a14 14 0 0 1 19 0M6 12.500a9 9 0 0 1 12 0M9.500 16a4 4 0 0 1 5 0M12 19.500h.01',
   estilo: 'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200s0-2.300 1.500-2.300h2.500c2 0 3.500-1.500 3.500-4C21 7 17 3 12 3zM7.500 11h.01M10 7.500h.01M14.500 7.500h.01',
   gustos: 'M12 3l2.500 6.500L21 12l-6.500 2.500L12 21l-2.500-6.500L3 12l6.500-2.500z',
+  terminos: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
   cuenta: 'M7 18h10a4 4 0 0 0 .500-8 6 6 0 0 0-11.500 1A3.500 3.500 0 0 0 7 18zM12 11v4m-2-2 2 2 2-2',
 };
 function ajustes() {
@@ -38,6 +39,13 @@ function ajustes() {
       bloque('Copia en Google Drive', '<p>Guarda favoritos, listas, historial, ajustes y la lista de descargas (sin los audios).</p><p class="estilos"><button data-copia="guardar">Guardar copia</button><button data-copia="traer">Restaurar</button></p><p id="copiaAviso" role="status"></p>') +
       (window.App?.anuncios ? bloque('Anuncios', llave('anuncios', 'Mostrar anuncios', 'Opcional. Ayudan a mantener la app.') +
         '<p><button class="pri" data-apoyar>Apoyar viendo un anuncio</button></p>') : '')],
+    terminos: ['Términos y condiciones', 'Condiciones de uso y YouTube', () =>
+      bloque('Uso de la app', '<p>Al usar DarkStar Music aceptas estos términos. La app es para uso personal. No la uses para actividades ilegales ni para copiar o distribuir contenido sin permiso de sus autores.</p>') +
+      bloque('Contenido de terceros', '<p>Las canciones, videos, portadas y marcas pertenecen a sus respectivos dueños. La disponibilidad del contenido puede cambiar sin aviso.</p>') +
+      bloque('Tus datos', '<p>Como invitado, tus favoritos, listas e historial se guardan en este teléfono. Si entras con Google, también se respaldan en nuestro servidor para sincronizarlos con tu cuenta. Tus misiones y tu aura se guardan en este teléfono. Si entraste con Google y tienes aura, cada 15 días guardamos tu nombre y tu aura para el top, donde otros pueden verlos. La copia en Google Drive es opcional.</p><p><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad de Google</a></p>') +
+      bloque('Cambios y responsabilidad', '<p>La app se ofrece tal como está, sin garantía de que funcione siempre. Estos términos pueden actualizarse. Última actualización: 1 de enero de 2027.</p>') +
+      bloque('Juegos', '<p>Los juegos los ofrece Playgama, muestran anuncios y pueden recopilar datos según sus propias <a href="https://playgama.com/termsofuse" target="_blank" rel="noopener">condiciones</a>.</p>') +
+      bloque('YouTube', '<p>DarkStar Music utiliza YouTube para buscar y reproducir contenido. Al usarla también aplican los <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos de Servicio de YouTube</a>.</p><p>DarkStar Music es una app independiente: no está afiliada, patrocinada ni respaldada por YouTube ni por Google.</p>')],
   };
   const s = secciones[location.hash.split('-')[1]];
   if (s) return `<p><a href="#ajustes">‹ Ajustes</a></p><h1>${s[0]}</h1>` + s[2]();
@@ -107,7 +115,7 @@ let lugarPrevio = '';
 function avisaLugar() {
   if (!window.App?.lugarAnuncio) return;
   const hueco = document.querySelector('#huecoAnuncio'), dock = document.querySelector('#dock');
-  const tapado = document.querySelector('#menu.abierto, #alta, #dock.full, #cola.abierta, #ttVisor, #hoja');
+  const tapado = document.querySelector('#menu.abierto, #alta, #dock.full, #cola.abierta, #ttVisor, #hoja, #juego');
   const y = hueco && !tapado ? hueco.getBoundingClientRect().top + scrollY : -1;
   const tope = (dock.hidden ? document.querySelector('nav') : dock).getBoundingClientRect().top;
   const marca = `${Math.round(y)} ${Math.round(tope)}`;

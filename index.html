@@ -44,7 +44,6 @@ details{text-align:left;border-bottom:1px solid #ffffff1f;padding:14px 0}
 summary{cursor:pointer;color:#fff;font-weight:700}
 .estrellas button{background:none;border:0;color:#5b4c8c;font-size:44px;cursor:pointer;padding:0 3px}
 .estrellas button.si{color:#ffd76a}
-#enviar{border:0;cursor:pointer}
 details ol li{padding:0 0 14px 48px;margin-top:10px}details ol li::before{width:30px;height:30px;font-size:14px}
 </style></head><body>
 <div class="ondafondo" aria-hidden="true"></div><div class="ondafondo b" aria-hidden="true"></div>
@@ -88,28 +87,41 @@ details ol li{padding:0 0 14px 48px;margin-top:10px}details ol li::before{width:
   <h2>Califica la app</h2>
   <div class="estrellas" role="group" aria-label="Tu calificación"></div>
   <p id="gracias" role="status">Toca una estrella.</p>
-  <button class="bajar" id="enviar" hidden>Enviar mi calificación</button>
-  <small>Se guarda solo en tu teléfono.</small>
+  <small>Tu calificación es anónima.</small>
 
   <h2>¿Listo para escuchar?</h2>
   <a class="bajar" href="/darkstar.apk" download="darkstar.apk">Descargar APK</a>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const caja = document.querySelector('.estrellas'), gracias = document.getElementById('gracias'), enviar = document.getElementById('enviar');
+const caja = document.querySelector('.estrellas'), gracias = document.getElementById('gracias');
+if (window.firebase) firebase.initializeApp({ apiKey: 'AIzaSyAcS58AJUF-S3R2duqd8PycGFHWwjZYLng', projectId: 'maxi-bot-b7dfc', appId: '1:245481846097:web:32c840fe292fc3dbb34f70' });
 let nota = 0;
 function pinta(n) {
   nota = n;
   [...caja.children].forEach((b, i) => { b.classList.toggle('si', i < n); b.setAttribute('aria-pressed', i + 1 === n); });
   if (n) gracias.textContent = `Le diste ${n} de 5. ¡Gracias!`;
-  enviar.hidden = !n || !navigator.share;
+}
+// Un documento por navegador en Firestore: si cambia su nota, se actualiza el mismo
+async function guardaNota(n) {
+  gracias.textContent = 'Guardando…';
+  try {
+    let id = localStorage.getItem('notaId');
+    if (!id) localStorage.setItem('notaId', id = firebase.firestore().collection('calificaciones').doc().id);
+    await firebase.firestore().collection('calificaciones').doc(id).set({ nota: n, fecha: firebase.firestore.FieldValue.serverTimestamp() });
+    if (nota === n) gracias.textContent = `Le diste ${n} de 5. ¡Gracias!`;
+  } catch (e) {
+    console.error(e);
+    if (nota === n) gracias.textContent = 'No se pudo guardar. Toca la estrella otra vez.';
+  }
 }
 for (let n = 1; n <= 5; n++) {
   const b = document.createElement('button');
   b.textContent = '★'; b.setAttribute('aria-label', `${n} de 5`);
-  b.onclick = () => { pinta(n); try { localStorage.setItem('nota', n); } catch {} };
+  b.onclick = () => { pinta(n); try { localStorage.setItem('nota', n); } catch {} guardaNota(n); };
   caja.append(b);
 }
-enviar.onclick = () => navigator.share({ text: `Le doy ${nota} de 5 estrellas a DarkStar Music` }).catch(() => {});
 let guardada = 0;
 try { guardada = +localStorage.getItem('nota') || 0; } catch {}
 pinta(guardada);

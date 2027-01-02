@@ -177,6 +177,28 @@ async function respaldo(req, env, url) {
   return new Response(new Uint8Array(fila.datos), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } });
 }
 
+// ───── Top de aura: cada teléfono entra aquí una vez cada 15 días ─────
+let tablaTop = false;
+async function topAura(req, env, url) {
+  let uid = null;
+  if (req.method === 'POST' && !(uid = await quienEs(req))) return json({ e: 'sesión no válida' }, 401);
+  if (!tablaTop) {
+    await env.DB.batch([
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS top_aura (uid TEXT PRIMARY KEY, nombre TEXT NOT NULL, aura INTEGER NOT NULL) WITHOUT ROWID'),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS top_aura_orden ON top_aura (aura DESC)'), // así el top lee solo 10 filas
+    ]);
+    tablaTop = true;
+  }
+  if (uid) {
+    const aura = Math.max(0, Math.min(1e6, Math.floor(+url.searchParams.get('aura')) || 0));
+    const datos = leeJson(req.headers.get('authorization').split('.')[1]); // ya verificado por quienEs
+    await env.DB.prepare('INSERT INTO top_aura (uid, nombre, aura) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET nombre = ?2, aura = MAX(aura, ?3)')
+      .bind(uid, String(datos.name || 'Anónimo').slice(0, 30), aura).run();
+  }
+  const { results } = await env.DB.prepare('SELECT uid, nombre, aura FROM top_aura ORDER BY aura DESC LIMIT 10').all();
+  return json(results.map(x => ({ nombre: x.nombre, aura: x.aura, yo: x.uid === uid })));
+}
+
 // ───── Álbumes de YouTube Music: ya traen el video de cada canción ─────
 const SOLO_ALBUMES = 'EgWKAQIYAWoKEAkQBRAKEAMQBA%3D%3D';
 async function ytm(ruta, cuerpo) {
@@ -290,6 +312,7 @@ export default {
       } }).transform(await env.ASSETS.fetch(new Request(url.origin + '/')));
     }
     if (url.pathname === '/api/respaldo') return respaldo(req, env, url).catch(e => (console.error(e), json({ e: 'no se pudo respaldar' }, 500)));
+    if (url.pathname === '/api/top') return topAura(req, env, url).catch(e => (console.error(e), json({ e: 'no se pudo cargar' }, 500)));
     if (url.pathname === '/api/tiktok') {
       try {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 300);
