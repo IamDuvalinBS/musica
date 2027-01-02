@@ -177,7 +177,7 @@ async function respaldo(req, env, url) {
   return new Response(new Uint8Array(fila.datos), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } });
 }
 
-// ───── Top de aura: cada teléfono entra aquí una vez cada 15 días ─────
+// ───── Top de aura: cada teléfono entra aquí una vez al día ─────
 let tablaTop = false;
 async function topAura(req, env, url) {
   let uid = null;
@@ -192,7 +192,7 @@ async function topAura(req, env, url) {
   if (uid) {
     const aura = Math.max(0, Math.min(1e6, Math.floor(+url.searchParams.get('aura')) || 0));
     const datos = leeJson(req.headers.get('authorization').split('.')[1]); // ya verificado por quienEs
-    await env.DB.prepare('INSERT INTO top_aura (uid, nombre, aura) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET nombre = ?2, aura = MAX(aura, ?3)')
+    await env.DB.prepare('INSERT INTO top_aura (uid, nombre, aura) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET nombre = ?2, aura = MAX(aura, ?3) WHERE ?3 > aura OR nombre <> ?2') // si no cambió nada, no escribe
       .bind(uid, String(datos.name || 'Anónimo').slice(0, 30), aura).run();
   }
   const { results } = await env.DB.prepare('SELECT uid, nombre, aura FROM top_aura ORDER BY aura DESC LIMIT 10').all();
